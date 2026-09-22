@@ -249,9 +249,11 @@ def test_the_feature_module_is_present_in_the_image():
 
 
 def test_the_route_is_mounted_on_the_application():
+    """Read from the served schema, not from ``app.routes``: under the pinned FastAPI that
+    holds one opaque ``_IncludedRouter`` per ``include_router`` call and no route paths."""
     from app.main import app
 
-    assert "/@NAME@" in {getattr(route, "path", "") for route in app.routes}
+    assert "/@NAME@" in app.openapi()["paths"]
 '''
 
 BACKEND_UNIT_BLOCK = '''[[units]]
