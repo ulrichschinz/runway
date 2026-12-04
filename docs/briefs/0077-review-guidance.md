@@ -154,9 +154,7 @@ a thin margin, stated as such. The entry is still ~0.07 kB over the plan's 130 k
 
 ## Open points
 
-- **`make verify` did not complete locally; it is not green and must be re-run before merging.** In the run that
-  went furthest, every step through `py-test-unit` (1886 passed) was `ok`, then `js-test` (`RULE-TEST-004`) failed
-  with seven vitest *worker start timeouts* (no test failed: a second `make verify` was running at the same time by
-  mistake and starved the machine; the suite passes alone, 891/891). Its `gate-conformance` step then ran the negative
-  fixtures, one of whose copies of the backend unit suite hung for over 30 minutes; the run, two hours past the
-  1200 s budget, was stopped. `make check` is GREEN.
+- **`make verify`: GREEN** (2026-12-04, at `85ffbd5` with the index rebuilt, run alone: 376 s of the 1200 s budget,
+  `gate-conformance` included). Earlier runs had not completed: two verifies at once starved the vitest workers, and a
+  run straight after a commit, with the local index stale, aborted `gate-conformance` at the sandbox's own sanity
+  check (most likely the stale index: after `make fix` the same command went green; not investigated further).
