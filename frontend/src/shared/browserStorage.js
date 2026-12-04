@@ -53,6 +53,7 @@ export const KEY = Object.freeze({
   accountId: declareKey('accountId', CLASS.IDENTITY),
   outbox: declareKey('outbox:{account}', CLASS.OUTBOX),
   draft: declareKey('captureDraft:{account}', CLASS.DRAFT),
+  review: declareKey('review:{account}', CLASS.DRAFT),
   theme: declareKey('theme', CLASS.PREFERENCE),
   ui: declareKey('ui', CLASS.PREFERENCE),
   inboxMode: declareKey('inboxMode', CLASS.PREFERENCE),
@@ -332,12 +333,12 @@ export function pendingChanges(storage) {
 }
 
 /**
- * Remove this account's data from the profile: token, identity, its queue and draft, and every
+ * Remove this account's data from the profile: token, identity, its queue, draft and review progress, and every
  * legacy key. UI preferences stay; another account's locked namespace stays for that account.
  */
 export function purgeAccount(storage) {
   const id = accountOf(storage)
-  for (const template of [KEY.outbox, KEY.draft]) {
+  for (const template of [KEY.outbox, KEY.draft, KEY.review]) {
     const key = forAccount(template, id)
     if (key) removeKey(key, storage)
   }
