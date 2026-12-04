@@ -37,8 +37,8 @@ import InkStrike from '../components/InkStrike.vue'
 import { showDone } from '../listState.js'
 import { notice, showNotice, undoNotice } from '../notice.js'
 import {
-  activate, arrival, endTrip, finish, justFinishedOf, later, load, restart, reviewDoneOpen, startTrip, tick, tripOf, untick,
-  useReviewProgress,
+  activate, arrival, endTrip, finish, justFinishedOf, later, load, restart, restarted, reviewDoneOpen, startTrip, tick, tripOf,
+  untick, useReviewProgress,
 } from '../reviewProgress.js'
 
 // The page's own texts travel in its chunk (brief 0061); in before anything renders.
@@ -103,11 +103,14 @@ const view = computed(() => frozen.value ?? live.value)
 const finishNames = computed(() => view.value.finish.open.map((k) => t(k)).join(', '))
 
 // ── the phases ────────────────────────────────────────────────────────────────────────
-const phase = computed(() => reviewPhase({ due: age.value?.due ?? true, status: restored.value.status, justFinished: justFinishedOf(gtd) }))
+const phase = computed(() => reviewPhase({
+  due: age.value?.due ?? true, status: restored.value.status, justFinished: justFinishedOf(gtd), restarted: restarted.value,
+}))
 const shownPhase = computed(() => (frozen.value ? 'steps' : phase.value))
 const finished = computed(() => finishedView(restored.value, { reviewPending: reviewPending.value }))
 const nextDay = computed(() => nextReviewDay(restored.value.record?.finished?.day ?? age.value?.day ?? null))
 const sealed = computed(() => gtd.loaded && shownPhase.value === 'finished' && finished.value.underline)
+// the finished card's ring and lines read the finished record; a restart shows steps over it
 const sealing = ref(false)
 const leaving = ref(false)
 const rippling = ref(false)
@@ -132,10 +135,30 @@ async function focusNext() {
   el?.focus()
 }
 
+/**
+ * A click on runway's own step while it is already "Jetzt dran": it cannot be ticked by hand, so
+ * its ring turns once and its line "prüft runway · hakt sich ab, sobald …" lights up — the answer
+ * is on screen, not only in the live region.
+ */
+const nudged = ref(null)
+let nudgeTimer = 0
+function nudge(r) {
+  nudged.value = null
+  clearTimeout(nudgeTimer)
+  requestAnimationFrame(() => {
+    nudged.value = r.id
+    nudgeTimer = setTimeout(() => {
+      nudged.value = null
+    }, 1200)
+  })
+  say(`${r.label}: ${r.tagText}.`)
+}
+
 let advancing = false
 let alive = true
 onBeforeUnmount(() => {
   alive = false
+  clearTimeout(nudgeTimer)
 })
 
 /** The active step is ticked: ring, check and ink settle, the card moves on, the focus follows. */
@@ -157,6 +180,10 @@ async function onHit(r) {
   if (r.kind === 'auto') {
     if (r.ok) {
       say(t('rs.saidAuto', { what: r.label }))
+      return
+    }
+    if (r.active) {
+      nudge(r)
       return
     }
     activate(r.id)
@@ -188,6 +215,15 @@ async function onAction(r, a) {
   }
 }
 
+/**
+ * A row's way into its list: the trip starts only for a plain click in this tab. A Cmd/Ctrl/Shift
+ * or middle click opens another tab (RouterLink's own guard), and this one stays on the Rückblick.
+ */
+function onGo(event, r) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0 || event.defaultPrevented) return
+  startTrip(r.id)
+}
+
 /** Into a step's list: the trip starts, its list shows the way back. */
 function goInto(r) {
   startTrip(r.id)
@@ -206,6 +242,7 @@ function onListKey(event) {
 
 // ── arriving from a list ─────────────────────────────────────────────────────────────
 async function arrive() {
+  restarted.value = false
   load(gtd)
   const trip = tripOf(gtd)
   if (trip) {
@@ -220,7 +257,10 @@ async function arrive() {
     // fresh load, `g r`) it starts at the card, so one Tab reaches its tick and the next its action
     await nextTick()
     const held = document.activeElement
-    if (!held || held === document.body) root.value?.querySelector('.step.active')?.focus({ preventScroll: true })
+    // all six ticked: no card, so the one thing left, the finish
+    if (!held || held === document.body) {
+      (root.value?.querySelector('.step.active') ?? root.value?.querySelector('[data-finish]'))?.focus({ preventScroll: true })
+    }
     return
   }
   const s = steps.value.find((x) => x.id === a.id)
@@ -325,7 +365,7 @@ function showAllDone() {
           <ol class="steps" :aria-label="t('rs.steps')" @keydown="onListKey">
             <li
               v-for="(r, i) in view.rows" :key="r.id" class="step"
-              :class="[r.kind, { ok: r.shownOk, active: r.active }]" :style="{ '--i': i }" :aria-current="r.active ? 'step' : undefined"
+              :class="[r.kind, { ok: r.shownOk, active: r.active, nudged: nudged === r.id }]" :style="{ '--i': i }" :aria-current="r.active ? 'step' : undefined"
               :tabindex="r.active ? -1 : undefined"
             >
               <Transition name="fold">
@@ -351,7 +391,7 @@ function showAllDone() {
               <RouterLink
                 v-else-if="r.go" :to="r.go" class="go" :class="{ muted: r.shownOk }"
                 :aria-label="t('rs.goTo', { what: r.label, status: r.shownOk && r.kind === 'hand' ? t('rs.ticked') : r.statusText })"
-                @click="startTrip(r.id)"
+                @click="onGo($event, r)"
               >
                 {{ r.shownOk && r.kind === 'hand' ? t('rs.ticked') : r.statusText }} <span class="arrow" aria-hidden="true">→</span>
               </RouterLink>
@@ -445,6 +485,8 @@ function showAllDone() {
 .count .unit { font-size: 15.5px; font-weight: 400; color: var(--rw-mute); }
 .tally { display: flex; gap: 8px; max-width: 360px; margin-top: 10px; }
 .mark { flex: 1; position: relative; height: 12px; }
+/* each stroke stays inside its own mark, so six read as six (a tally), never one line */
+.mark :deep(.strike) { left: 1px; width: calc(100% - 2px); }
 .mark::before {
   content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px; border-radius: 1px;
   background: var(--rw-rule-strong);
@@ -510,7 +552,15 @@ function showAllDone() {
   .doneToggle:hover :deep(.eyebrow) { color: var(--rw-text); }
   .more:hover { color: var(--rw-text); }
 }
-.auto.ok .hit { cursor: default; }
+.auto.ok .hit, .auto.active .hit { cursor: default; }
+/* runway's step, clicked while it is the card: the dashed ring turns once, its line lights up */
+.nudged .disc { animation: watch var(--rw-dur-settle) var(--rw-ease); }
+@keyframes watch {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(90deg); }
+}
+.tag { width: fit-content; max-width: 100%; border-radius: var(--rw-radius-sm); transition: color var(--rw-dur-fast), background var(--rw-dur-fast), box-shadow var(--rw-dur-fast); }
+.nudged .tag { color: var(--rw-text); background: var(--rw-hover); box-shadow: 0 0 0 3px var(--rw-hover); }
 .tickring { width: 44px; height: 44px; display: grid; place-items: center; }
 .disc {
   width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
@@ -616,12 +666,14 @@ function showAllDone() {
 
 @media (prefers-reduced-motion: reduce) {
   .review *, .review *::before, .review *::after, .tally *, .tally *::before, .mark :deep(path), .ink :deep(path) { transition-delay: 0s !important; }
+  .nudged .disc { animation: none; }
 }
 
 @media (max-width: 760px) {
   .text { row-gap: 8px; }
   .count { font-size: 20px; }
   .tally { max-width: none; gap: 6px; }
+  .mark :deep(.strike) { left: 3px; width: calc(100% - 6px); }
   .step {
     grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; min-height: 60px;
     grid-template-areas: '. eye' 'hit hit' '. go' '. act';
@@ -629,7 +681,10 @@ function showAllDone() {
   .hit { column-gap: 8px; }
   /* an open step's title may take two lines; a done one stays on one, under its strike */
   .step:not(.ok) .txt { white-space: normal; }
-  .step .go { justify-self: start; padding: 0; min-height: 44px; }
+  /* the count link keeps its 44 px target but takes only ~32 px of the row */
+  .step .go { justify-self: start; padding: 0; min-height: 44px; margin: -8px 0 -4px; }
+  /* the dashed ring already says "runway's": the long tag only on the card */
+  .step.auto:not(.active) .tag { display: none; }
   .step.active .go { min-height: 0; padding: 2px 0 6px; }
   /* a done row stays one calm line on the phone: its list is a tab away */
   .step.ok .go { display: none; }

@@ -183,11 +183,24 @@ export function cursorAfter(action, id, cursor) {
 }
 
 /**
- * The checklist, or the finished card: right after finishing, while a finished record holds, and
- * all week after a review recorded anywhere — unless a new checklist was started since.
+ * The checklist has really begun: a hand step ticked or a list visited. A cursor moved by "später"
+ * alone, or a fresh checklist from "Nochmal durchgehen", is not yet a review in progress (the margin
+ * says "Rückblick läuft" only once it is).
+ *
+ * @param {object|null} record  a step record
  */
-export function reviewPhase({ due, status, justFinished }) {
-  if (justFinished || status === 'finished' || (!due && status !== 'ok')) return 'finished'
+export const reviewStarted = (record) => !!(record?.checked?.length || record?.visited?.length)
+
+/**
+ * The checklist, or the finished card: right after finishing, while a finished record holds, and
+ * all week after a review recorded anywhere — unless a new checklist was started since. `restarted`
+ * ("Nochmal durchgehen" on this page, memory only) shows the checklist before anything is written,
+ * so leaving it untouched brings the finished card back.
+ */
+export function reviewPhase({ due, status, justFinished, restarted = false }) {
+  if (justFinished) return 'finished'
+  if (restarted) return 'steps'
+  if (status === 'finished' || (!due && status !== 'ok')) return 'finished'
   return 'steps'
 }
 

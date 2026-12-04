@@ -4,14 +4,14 @@
  * and how long ago it was ("Zuletzt Di 03.11., vor 7 Tagen.", "…, gestern.", "…, heute."); once it is due (seven days, or
  * never recorded: the rail's yellow ring, `reviewDue`) a way to begin it, with its keys `g` `r`.
  *
- * While a review runs (a step record, brief 0077) it never says "beginnen": it names the step that
+ * While a review runs (a step record with a tick or a visited list, brief 0077) it never says "beginnen": it names the step that
  * is "Jetzt dran" and leads back with "Weiter". While the return bar shows (a trip into this list)
  * the bar carries the review, so on wide screens the panel steps aside; in the phone's Mehr sheet,
  * where the bar is hidden, it stays.
  */
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { reviewAge, reviewAgoKey, reviewProgress, trailFor } from '../../shared/weeklyReview.js'
+import { reviewAge, reviewAgoKey, reviewProgress, reviewStarted, trailFor } from '../../shared/weeklyReview.js'
 import { addMessages, t } from '../../shared/i18n.js'
 import reviewMessages from '../../shared/messages.review.de.js'
 import { load, useCoarseNow, useReviewProgress } from '../reviewProgress.js'
@@ -38,7 +38,8 @@ const last = computed(() => {
 /** The review in progress: what is "Jetzt dran", or null while none runs. */
 const running = computed(() => {
   const rec = stepRecord.value
-  if (!gtd.loaded || !rec) return null
+  // a tick or a visit makes a review "running"; a cursor moved by "später" alone does not
+  if (!gtd.loaded || !reviewStarted(rec)) return null
   const p = reviewProgress(steps.value, { cursor: rec.cursor })
   return p.allDone ? t('m.reviewRunningAll') : t('m.reviewRunning', { what: t(`rs.${p.active}short`) })
 })

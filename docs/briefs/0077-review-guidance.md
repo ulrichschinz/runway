@@ -52,8 +52,10 @@
   with a coral ring and the hand-drawn underline under *sortiert* (drawn once, at rest on every later visit); a
   partial one with the coral ring and check drawn, not filled (it was recorded), and "offen gelassen: …"; a review recorded elsewhere (Claude through MCP, another
   device) with the ring and no underline. "Nochmal durchgehen" appears once the stamp has landed and no review op
-  waits (`finishedView.canRestart`).
-- **The margin's Rückblick panel never contradicts a running review** (critic round 1): while a step record exists it
+  waits (`finishedView.canRestart`); it shows the checklist but writes nothing until the first step is ticked, visited
+  or put off, so an untouched restart leaves the finished card in place for the next visit.
+- **The margin's Rückblick panel never contradicts a running review** (critic round 1): while a review runs (a hand
+  tick or a visited list in the step record, `reviewStarted`) it
   says "Rückblick läuft. Jetzt dran: {Schritt}." with a "Weiter" `g r` pill instead of "Rückblick beginnen", and on
   wide screens it steps aside while the return bar shows (the bar carries the review there); in the phone's Mehr
   sheet, where the bar is hidden, it stays (shots 22a/b).
@@ -139,6 +141,17 @@ a thin margin, stated as such. The entry is still ~0.07 kB over the plan's 130 k
   stale record); `rs.first` inside the `progressbar` (now a sibling); a runway step that cannot tick without saying
   why (`rs.1stay`/`rs.4stay`). vitest 891 passed; `make check` GREEN; axe 0 serious/critical (4 runs); focus after
   `g r` "✓ Abhaken" in all five viewports.
+- **Critic round 2** (score 8.5, "ship"; evidence in `build/m18-review/critic-r2/`), all six minors fixed: a click on
+  runway's own step while it is already the card now answers on screen — its dashed ring turns once and its line
+  "prüft runway · hakt sich ab, sobald …" lights up (no pointer cursor there; shot 27); the margin says "Rückblick
+  läuft" only once a hand step is ticked or a list visited (`reviewStarted`), never for a lone "später";
+  "Nochmal durchgehen" writes nothing until the first step mutation (`restarted`, memory only, passed to
+  `reviewPhase`), so a restart pressed by mistake and left alone gives the finished card and its underline back on the
+  next visit (shots 28a/b); a plain load with all six ticked focuses the finish; each tally stroke stays inside its
+  mark (six separate strokes on the phone, shot 15); the phone rows are calmer (runway's tag only on the card, the
+  count link pulled up with its 44 px target kept: rows ~97 px, was 120–220); a Cmd/Ctrl/Shift/Alt or middle click
+  on a row's link opens the other tab without starting a trip here. vitest 893 passed; `make check` GREEN; entry
+  `index-*.js` **133,165 B** (only lazy code changed); `ReviewPage` 4,864 + 3,028 B.
 - **Fixed after the shots:** a Tailwind `ring` utility drew a blue square round every tick ring (renamed); the
   section class `done` shifted the tally's done marks (renamed); the bar's `:global(…)` rules compiled to bare
   selectors that hid the whole dock with Mehr open (now an unscoped block); the bar in a narrow docked column; phone

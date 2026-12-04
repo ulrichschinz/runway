@@ -36,6 +36,12 @@ export const record = ref(null)
  */
 export const justFinished = ref(null)
 export const justFinishedOf = (gtd) => !!justFinished.value && justFinished.value === gtd.today
+/**
+ * "Nochmal durchgehen" was pressed on this page (memory only): the checklist shows, but nothing is
+ * written until the first step is ticked, visited or put off. Cleared on the next mount of the page,
+ * so an untouched restart gives the finished card back.
+ */
+export const restarted = ref(false)
 /** How the person came back from a trip: `{id, kind: 'ticked'|'back'|'auto'}`, for the page's motion. */
 export const arrival = ref(null)
 /** The Rückblick's "Erledigt · letzte 7 Tage" is open (memory only). */
@@ -187,14 +193,19 @@ export function finish(openIds, now = Date.now()) {
   if (!gtd.loaded) return
   save(finishedProgress({ day: gtd.today, at: now, open: openIds }))
   justFinished.value = gtd.today
+  restarted.value = false
   gtd.recordReview()
 }
 
-/** "Nochmal durchgehen": a fresh checklist against the stamp now in force. */
-export function restart(now = Date.now()) {
+/**
+ * "Nochmal durchgehen": a fresh checklist against the stamp now in force. The finished record stays
+ * stored until the first step mutation replaces it with a fresh step record (`editable`), so a
+ * restart pressed by mistake and left alone costs nothing.
+ */
+export function restart() {
   const gtd = useGtdStore()
   if (!gtd.loaded) return
-  save(emptyProgress({ since: lastReviewAt(gtd), now }))
+  restarted.value = true
   justFinished.value = null
 }
 

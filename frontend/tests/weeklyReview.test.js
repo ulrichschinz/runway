@@ -4,7 +4,7 @@ import { withSnapshot } from '../src/shared/projectStalled.js'
 import {
   DONE_SHOWN, PROGRESS_TTL_MS, TRIP_TTL_MS, activeStep, cardActions, cursorAfter, doneShown, emptyProgress,
   finishLine, finishedProgress, finishedView, nextReviewDay, onTarget, progressLine, restoreProgress, reviewAge, reviewAgoKey, reviewCounts,
-  reviewHead, reviewPhase, reviewProgress, reviewSteps, trailFor,
+  reviewHead, reviewPhase, reviewProgress, reviewStarted, reviewSteps, trailFor,
 } from '../src/shared/weeklyReview.js'
 
 // The counts the page reads from the snapshot (brief 0061).
@@ -217,6 +217,24 @@ describe('reviewPhase', () => {
 
   it('a finish just made wins', () => {
     expect(reviewPhase({ due: true, status: 'ok', justFinished: true })).toBe('finished')
+    expect(reviewPhase({ due: false, status: 'finished', justFinished: true, restarted: true })).toBe('finished')
+  })
+
+  it('"Nochmal durchgehen" shows the checklist before anything is written', () => {
+    expect(reviewPhase({ due: false, status: 'finished', justFinished: false, restarted: true })).toBe('steps')
+    expect(reviewPhase({ due: false, status: 'none', justFinished: false, restarted: true })).toBe('steps')
+    // left untouched and come back: the finished card again
+    expect(reviewPhase({ due: false, status: 'finished', justFinished: false, restarted: false })).toBe('finished')
+  })
+})
+
+describe('reviewStarted', () => {
+  it('is a tick or a visit, never a cursor alone', () => {
+    expect(reviewStarted(null)).toBe(false)
+    expect(reviewStarted(emptyProgress({ since: null, now: 1 }))).toBe(false)
+    expect(reviewStarted({ ...emptyProgress({ since: null, now: 1 }), cursor: 3 })).toBe(false)
+    expect(reviewStarted({ ...emptyProgress({ since: null, now: 1 }), checked: [2] })).toBe(true)
+    expect(reviewStarted({ ...emptyProgress({ since: null, now: 1 }), visited: [1] })).toBe(true)
   })
 })
 

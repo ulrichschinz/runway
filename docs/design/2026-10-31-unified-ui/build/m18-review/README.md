@@ -1,7 +1,9 @@
 # Rückblick, geführt (brief 0077)
 
 All shots were retaken after the critic's round 1 (same harness, same order; shots 22–26 are new). The critic's own
-evidence is in `critic-r1/` and shows the state before those fixes.
+evidence is in `critic-r1/` and `critic-r2/` and shows the state before each round's fixes. After round 2,
+`01-fresh-phone-*`, `02-midway-desktop-light` and `15-all-done-{phone-*,desktop-light}` were retaken on a freshly
+seeded harness, and shots 27 and 28 are new.
 
 Taken 2026-12-04 on an own harness: the backend (uvicorn) on **:8091** over a throwaway data root and users
 database in the session's scratchpad, Vite on **:5291** with `/api` proxied to it (the stock config proxies to
@@ -53,6 +55,8 @@ and the late shots.
 | `24a-arrival-hold-desktop-light`, `24b-arrival-settled-desktop-light` | 200 ms after "✓ Abhaken & zurück": the ticked card holds with its ink and no buttons; then the card on Warten auf, the focus on its primary |
 | `25-phone-tap-*` | a tap on a collapsed row's ring (Nächste): ticked, no grey hover fill left behind |
 | `26-plain-load-two-tabs-desktop-dark` | a fresh load, keyboard only: the focus starts at the card, Tab 1 its tick, Tab 2 "Inbox leeren →" |
+| `27-runway-nudge-desktop-light` | a click on the dashed ring of runway's step while it is already "Jetzt dran": the ring turns once and "prüft runway · hakt sich ab, sobald die Inbox leer ist" lights up; the live region says the same; no pointer cursor on that hit |
+| `28a-restart-desktop-light`, `28b-restart-untouched-reload-desktop-light` | a full finish, "Nochmal durchgehen" (the checklist, the stored record still the finished one), then a reload without touching anything: the finished card and the underline are back |
 
 `*` = `desktop-light`, `desktop-dark`, `narrow-light`, `phone-light`, `phone-dark` where present. Phone shots of the
 Rückblick page are full-page.
@@ -60,6 +64,9 @@ Rückblick page are full-page.
 ## Checks during the drive
 
 - **Focus after `g r`:** "✓ Abhaken" in all five viewports (read from `document.activeElement`).
+- **Focus on a plain load with all six ticked** (after round 2): "Rückblick abschließen", phone and desktop.
+- **Round 2 probes:** a Cmd/Ctrl click on a row's link opens a second tab and leaves this tab's record without a trip;
+  a lone "später" leaves the margin at "Noch kein Rückblick festgehalten."; phone rows 97 px (the card 196 px).
 - **Focus on a plain load:** the active card; Tab 1 its hit, Tab 2 its primary (before round 1: 14 Tabs through the
   rail).
 - **axe-core 4 (serious and critical):** `/review` fresh, and `/next` with the bar, desktop light and phone dark:
