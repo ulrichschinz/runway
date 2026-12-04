@@ -8,7 +8,9 @@
  *
  * `view` is the page's (`meta.view`), or `null` while the `/` search replaces the page: on Nächste
  * the head carries the lens and "3 von 7", on Warten auf the page lists the follow-ups, and the Rückblick
- * page is the review its panel would offer to begin (plan M14).
+ * page is the review its panel would offer to begin (plan M14). On the Rückblick, Heute keeps its done
+ * list but drops the lens and "x von y": the page's "4 von 6 abgehakt" is the screen's one meter
+ * (brief 0077, TodayPanel's "x von y appears once per screen").
  */
 import ProjectsPanel from './ProjectsPanel.vue'
 import ReviewPanel from './ReviewPanel.vue'
@@ -22,7 +24,7 @@ defineProps({
 
 <template>
   <div class="panels">
-    <TodayPanel :lens="view !== 'next'" />
+    <TodayPanel :lens="view !== 'next' && view !== 'review'" />
     <WaitingPanel v-if="view !== 'waiting'" />
     <ProjectsPanel />
     <ReviewPanel v-if="view !== 'review'" />

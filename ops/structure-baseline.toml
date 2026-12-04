@@ -106,7 +106,10 @@ allowlist = [
 # approval): the margin's "Heute" (`tasks/panels/TodayPanel.vue`) heads itself with the day written
 # out (`longDay`) and gives each done todo the time it was done, both in the server's zone, which
 # only this module knows. A ninth importer is a new place that reads days and is worth a look.
-"frontend/src/shared/dates.js" = 8
+# Raised on 2026-12-04 (brief 0077, RISK-GOV-001: not an independent approval): the weekly review's
+# rules (`shared/weeklyReview.js`) now compute the review's age (`dayOf`) and the next due day
+# (`plusDays`) themselves, moved out of the entry's `gtdRules.js` for the 130 kB budget.
+"frontend/src/shared/dates.js" = 9
 # Recorded on 2026-11-01 (brief 0051, approved by the owner, RISK-GOV-001): the frame of the
 # five list pages (Inbox, Nächste, Warten auf, Irgendwann, Alle). A sixth is a new list page.
 # Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent
@@ -174,7 +177,9 @@ allowlist = [
 # is gone; the new importers are Rückblick ("Rückblick abschließen"), Einstellungen (Profil, Passwort,
 # Anzeigen, Neuen Key erzeugen, Abmelden), its copy block ("Kopieren", on every key, step and
 # snippet) and its Verwaltung (the role buttons). An eleventh is a new page and worth a look.
-"frontend/src/layout/ui/PillButton.vue" = 10
+# Raised on 2026-12-04 (brief 0077, RISK-GOV-001: not an independent approval): the Rückblick's
+# return bar (`tasks/review/ReviewTrail.vue`) carries its one action as a pill, in the lists.
+"frontend/src/layout/ui/PillButton.vue" = 11
 # Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent
 # approval): what `NewUiHost.vue` provides to every page (`useFrame`). The fifth reader is Projekte
 # (`projects/ProjectsPage.vue`), a page on `AppFrame` like `ComingPage`. M14's Einstellungen and

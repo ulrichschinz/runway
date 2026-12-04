@@ -52,6 +52,13 @@ describe('the inventory', () => {
     expect(KEY.draft).toBe('captureDraft:{account}')
   })
 
+  it('keeps the weekly review progress per account, as unsent local work (brief 0077)', () => {
+    expect(KEY.review).toBe('review:{account}')
+    expect(INVENTORY.find((k) => k.name === KEY.review)).toMatchObject({ dataClass: CLASS.DRAFT, accountBound: true })
+    expect(forAccount(KEY.review, accountOf(memory([['accountId', '3']])))).toBe('review:3')
+    expect(forAccount(KEY.review, accountOf(memory()))).toBe(null)
+  })
+
   it('declares the legacy keys so the snapshot shows what is still read for migration', () => {
     expect(Object.values(LEGACY).sort()).toEqual(['captureDraft', 'email', 'fullName', 'outbox', 'role'])
   })
@@ -223,8 +230,8 @@ describe('what only the page holds', () => {
 describe('purge and lock', () => {
   const full = () => memory([
     ['token', 't'], ['username', 'alice'], ['accountId', '1'],
-    ['outbox:1', queue(op('a1', 'alice'))], ['captureDraft:1', '{"user":"alice","text":"x"}'],
-    ['outbox:2', queue(op('b1', 'bob'))], ['captureDraft:2', '{"user":"bob","text":"y"}'],
+    ['outbox:1', queue(op('a1', 'alice'))], ['captureDraft:1', '{"user":"alice","text":"x"}'], ['review:1', '{"v":1}'],
+    ['outbox:2', queue(op('b1', 'bob'))], ['captureDraft:2', '{"user":"bob","text":"y"}'], ['review:2', '{"v":1}'],
     ['outbox', queue(op('c', 'carol'))], ['captureDraft', '{}'], ['role', 'admin'], ['fullName', 'A'], ['email', 'e'],
     ['theme', 'dark'], ['ui', 'neu'], ['inboxMode', 'clarify'],
   ])
@@ -232,7 +239,7 @@ describe('purge and lock', () => {
   it("purge removes this account's data and every legacy key, and keeps preferences and other locked accounts", () => {
     const s = full()
     purgeAccount(s)
-    expect([...s.map.keys()].sort()).toEqual(['captureDraft:2', 'inboxMode', 'outbox:2', 'theme', 'ui'])
+    expect([...s.map.keys()].sort()).toEqual(['captureDraft:2', 'inboxMode', 'outbox:2', 'review:2', 'theme', 'ui'])
   })
 
   it('purge works with storage that refuses, without throwing', () => {
@@ -246,6 +253,7 @@ describe('purge and lock', () => {
     expect(accountOf(s)).toBe('1')
     expect(s.map.has('outbox:1')).toBe(true)
     expect(s.map.has('captureDraft:1')).toBe(true)
+    expect(s.map.has('review:1')).toBe(true)
   })
 })
 

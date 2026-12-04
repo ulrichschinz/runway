@@ -8,6 +8,7 @@
     "inboxMode",
     "outbox",
     "outbox:{account}",
+    "review:{account}",
     "role",
     "theme",
     "token",

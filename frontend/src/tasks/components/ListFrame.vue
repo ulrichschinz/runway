@@ -14,6 +14,9 @@
  * head says "Gefunden in allen Listen" with the hits by list, rows work as rows, and the page's own
  * head, chips, panel and keys rest until the search ends (`Esc`, "Suche beenden", leaving the page).
  *
+ * During the weekly review's trip into a list (brief 0077) the frame's `trail` slot holds the way
+ * back (`review/ReviewTrail.vue`, a chunk of its own that shows nothing without a trip).
+ *
  * The margin column's panels (plan M12, `frame.margin`) fill the frame's `margin` slot on every list
  * page: the column on wide screens, the Mehr sheet on the phone. `toggleToday()` opens them as the
  * page's panel instead (Nächste's lens box, 06 `ui.today`): in the column, docked at 761–1180 px, a
@@ -46,6 +49,8 @@ import SectionList from './SectionList.vue'
 // The detail is a chunk of its own, fetched when a todo is first opened (brief 0058: the entry's
 // 130 kB budget while both UIs ship, after M11 added the Tageslinse).
 const TaskDetail = defineAsyncComponent(() => import('./TaskDetail.vue'))
+// The Rückblick's way back during its trip into this list (brief 0077): a chunk of its own.
+const ReviewTrail = defineAsyncComponent(() => import('../review/ReviewTrail.vue'))
 
 const props = defineProps({
   /** the eyebrow's parts after the `//` */
@@ -289,6 +294,7 @@ defineExpose({
       </div>
     </template>
     <template #margin><component :is="frame.margin" :view="marginView" /></template>
+    <template #trail><ReviewTrail /></template>
     <template #notice>
       <NoticeBar v-if="notice" :key="notice.id" :text="notice.text" :undo="!!notice.undo" :ms="notice.ms" @undo="undoNotice" />
     </template>

@@ -1,7 +1,7 @@
 <script setup>
 /**
  * The phone's thumb zone (m3 "ThumbBar", plan D2): in the layout flow at the bottom of the frame,
- * top to bottom the notice, the context chips (Nächste), the tabs `Inbox · Nächste · Warten auf ·
+ * top to bottom the notice, the Rückblick's way back (slot `trail`, brief 0077), the context chips (Nächste), the tabs `Inbox · Nächste · Warten auf ·
  * ···` and the capture field. Because it is in the flow, a notice pushes the list up instead of
  * covering a row. "···" opens the Mehr sheet upward from the tabs, with the search and the command
  * palette (plan M9); `openSearch()` opens it with the focus in the search field (the `/` key).
@@ -74,6 +74,7 @@ async function closeMore({ refocus = true } = {}) {
 <template>
   <div class="dock">
     <slot name="notice" />
+    <slot name="trail" />
     <!-- a landmark, so nothing in the dock sits outside one (axe `region`); named apart from the chips' own "Kontext" group -->
     <div v-if="$slots.chips" role="region" :aria-label="t('ctx.region')"><slot name="chips" /></div>
     <nav class="tabs" :aria-label="t('nav.lists')">

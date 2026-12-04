@@ -15,7 +15,9 @@
  * plan M12: the column on wide screens, the Mehr sheet on the phone, nowhere at 761-1180 px), `panel`
  * (a todo's detail, plan M7: it takes the margin column's place on wide screens, docks as a 360 px
  * column beside the page at 761-1180 px, and is a sheet from the bottom on the phone; a tap on the
- * sheet's scrim emits `closePanel`).
+ * sheet's scrim emits `closePanel`), `trail` (the Rückblick's way back from a list, brief 0077: the
+ * very bottom of the page column, after the notice and the capture line, so neither moves it; in the
+ * phone dock under the notice).
  *
  * The frame also owns what every page has (plan M9): the command palette (⌘K / Ctrl+K, the rail's
  * foot, "Befehle" in "···"), the `?` sheet, the `/` search (the top line's field on wide screens,
@@ -155,6 +157,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPaletteKey))
       <template v-if="!phone">
         <div class="notice-region" role="status" aria-live="polite"><slot name="notice" /></div>
         <slot name="capture" />
+        <slot name="trail" />
       </template>
       <PhoneDock
         v-else ref="dock" :view="view" :counts="counts" :flags="flags" :failed-count="failedCount" :theme-choice="themeChoice"
@@ -164,6 +167,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPaletteKey))
         <template #notice>
           <div class="notice-region" role="status" aria-live="polite"><slot name="notice" /></div>
         </template>
+        <template v-if="$slots.trail" #trail><slot name="trail" /></template>
         <template v-if="$slots.chips && !kbd" #chips><div class="dock-chips"><slot name="chips" /></div></template>
         <template v-if="$slots.capture" #capture><slot name="capture" /></template>
         <template v-if="$slots.margin" #more><slot name="margin" /></template>
