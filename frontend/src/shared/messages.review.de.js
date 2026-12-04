@@ -36,6 +36,8 @@ export default {
   'rs.byRunway': 'prüft runway',
   'rs.1until': 'hakt sich ab, sobald die Inbox leer ist',
   'rs.4until': 'hakt sich ab, sobald jedes aktive Projekt eine nächste Aktion hat',
+  'rs.1stay': 'Bleibt offen, solange etwas in der Inbox liegt. Abschließen kannst du trotzdem.',
+  'rs.4stay': 'Bleibt offen, solange ein Projekt feststeckt. Abschließen kannst du trotzdem.',
   'rs.autoDone': 'runway hat abgehakt',
   'rs.saidDone': '{what} abgehakt.', 'rs.saidOpen': '{what} wieder offen.',
   'rs.saidNow': 'Jetzt dran: {what}.', 'rs.saidAll': 'Alle sechs Schritte abgehakt. Du kannst den Rückblick abschließen.',
@@ -47,11 +49,14 @@ export default {
 
   // the return bar in the lists
   'rt.region': 'Rückblick läuft', 'rt.step': 'Rückblick · {n} von {total} abgehakt',
-  'rt.stepPhone': '{name} · {n} von {total}',
+  'rt.stepPhone': '{n}/{total} abgehakt',
   'rt.tickBack': 'Abhaken & zurück', 'rt.back': 'Zurück zum Rückblick', 'rt.close': 'Leiste schließen',
 
   // moved from the entry table (brief 0077): only the Rückblick page and the margin's panel show them
   'notice.review': 'Rückblick gespeichert',
   'm.reviewLast': ['Zuletzt ', '{d}', ''], 'm.reviewAgo': ', vor {n} Tagen.', 'm.reviewAgo1': ', gestern.',
   'm.reviewToday': ', heute.', 'm.reviewNever': 'Noch kein Rückblick festgehalten.', 'm.reviewStart': 'Rückblick beginnen',
+  // the margin while a review runs (no trip, so no bar): what is next, and the way back to it
+  'm.reviewRunning': 'Rückblick läuft. Jetzt dran: {what}.', 'm.reviewRunningAll': 'Rückblick läuft. Alles abgehakt, nur noch abschließen.',
+  'm.reviewGoOn': 'Weiter',
 }

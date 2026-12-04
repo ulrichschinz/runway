@@ -1,5 +1,8 @@
 # Rückblick, geführt (brief 0077)
 
+All shots were retaken after the critic's round 1 (same harness, same order; shots 22–26 are new). The critic's own
+evidence is in `critic-r1/` and shows the state before those fixes.
+
 Taken 2026-12-04 on an own harness: the backend (uvicorn) on **:8091** over a throwaway data root and users
 database in the session's scratchpad, Vite on **:5291** with `/api` proxied to it (the stock config proxies to
 :8000). User `demo`, seeded with the **06 demo set** (`shared/data/tasks.js`, dates shifted so 06's 31.10. is today;
@@ -21,7 +24,7 @@ and the late shots.
 |---|---|
 | `01-fresh-*` | first visit, nothing ticked: "0 von 6 abgehakt", six hairlines with the first dark, `rs.first` under the tally, step 1 (Inbox, runway's, dashed ring, "prüft runway · hakt sich ab, sobald die Inbox leer ist") as the "Jetzt dran" card with "Inbox leeren →" and "später"; the margin's Heute **without** the lens and "x von y" |
 | `02-midway-*` | "später" on Inbox, then "✓ Abhaken" on Nächste and Warten auf from the card: "2 von 6", two coral ink strokes in the tally, both rows coral with a check and struck, muted "abgehakt →"; the card moved on to step 4 (runway's, "Steckt fest: Podcast"); step 1 stays a plain open row behind the cursor |
-| `03-bar-next-*` | "Nächste durchsehen →" from the card: Nächste with the return bar at the very bottom of the page column (desktop, narrow) or in the dock under the notice (phone): ring, "Rückblick · 0 von 6 abgehakt", the step's title, coral "✓ Abhaken & zurück", × |
+| `03-bar-next-*` | "Nächste durchsehen →" from the card: Nächste with the return bar at the very bottom of the page column (desktop, narrow) or in the dock under the notice (phone): ring, "Rückblick · 0 von 6 abgehakt", the step's title, coral "✓ Abhaken & zurück", ×; on the phone "0/6 abgehakt" over "Nächste"; the margin's Rückblick panel steps aside while the bar shows |
 | `03b-mehr-open-bar-hidden-phone-*` | the dock's Mehr sheet open: the bar is hidden |
 | `04-bar-next-notice-desktop-light` | a capture on Nächste during the trip: the notice and the capture line sit above the bar, which has not moved |
 | `05-bar-offtarget-desktop-*` | then the rail to Irgendwann: the bar for step 2 off its list, only the quiet "Zurück zum Rückblick" (a step is never ticked from the wrong list) |
@@ -36,13 +39,20 @@ and the late shots.
 | `14b-reopen-behind-cursor-desktop-light` | Nächste ticked (cursor on 3), then a capture lands in the Inbox and the page reloads: step 1 open again ("1 offen →", its tally stroke back to a hairline), **step 3 still "Jetzt dran"**, the finish hint names Inbox |
 | `15-all-done-*` | all six: "Alle 6 abgehakt", six coral strokes, no card, "Alles durchgesehen." and the coral "Rückblick abschließen" |
 | `16-finished-pending-offline-desktop-light` | the finish with the network off: the finished card and the underline, **no** "Nochmal durchgehen" (the review waits in the outbox; the rail says "1 nicht gesendet") |
-| `17a-before-partial-finish-desktop-light`, `17b-finished-partial-desktop-light` | finishing with Irgendwann and Kalender open: an empty ring, "offen gelassen: Irgendwann, Kalender", the next due day, no underline |
+| `17a-before-partial-finish-desktop-light`, `17b-finished-partial-desktop-light` | finishing with Irgendwann and Kalender open: the coral ring and check drawn, not filled, "offen gelassen: Irgendwann, Kalender", the next due day, no underline |
 | `18-finished-elsewhere-desktop-dark` | another browser after that: "recorded elsewhere" — coral ring, no open line, no underline |
 | `19-just-finished-full-*` | "Nochmal durchgehen", all six, finish: "Rückblick festgehalten.", "Der nächste ist ab Fr 11.12. fällig.", the coral ink underline under *sortiert*, the notice "Rückblick gespeichert" |
 | `20-later-visit-full-desktop-*` | a reload after it: the same card, the underline at rest |
 | `20b-done-open-desktop-*` | the folded "Erledigt · letzte 7 Tage · 10" opened: seven struck rows and "und 3 weitere · in Alle zeigen →" |
 | `21-reduced-desktop-light-*` | reduced motion: mid-way and the bar, the same states without transitions |
 | `21-webkit-desktop-light-*` | WebKit: mid-way and the bar |
+| `22a-bar-margin-steps-aside-desktop-*` | a trip into Nächste: the bar at the bottom, the margin without its Rückblick panel (no second, contradicting call to action) |
+| `22b-margin-review-running-desktop-*` | × on the bar: the panel is back and says "Rückblick läuft. Jetzt dran: Nächste." with "Weiter `g` `r`", never "beginnen" |
+| `23a-bar-inbox-*` | the trip into the Inbox: on the phone "0/6 abgehakt" over "Inbox", under the stack's own "1 von 6" — the two no longer read alike |
+| `23b-runway-step-stays-open-*` | "Zurück zum Rückblick": the Inbox card, visited and still open, adds "Bleibt offen, solange etwas in der Inbox liegt. Abschließen kannst du trotzdem."; on the phone "später" sits beside the lone primary |
+| `24a-arrival-hold-desktop-light`, `24b-arrival-settled-desktop-light` | 200 ms after "✓ Abhaken & zurück": the ticked card holds with its ink and no buttons; then the card on Warten auf, the focus on its primary |
+| `25-phone-tap-*` | a tap on a collapsed row's ring (Nächste): ticked, no grey hover fill left behind |
+| `26-plain-load-two-tabs-desktop-dark` | a fresh load, keyboard only: the focus starts at the card, Tab 1 its tick, Tab 2 "Inbox leeren →" |
 
 `*` = `desktop-light`, `desktop-dark`, `narrow-light`, `phone-light`, `phone-dark` where present. Phone shots of the
 Rückblick page are full-page.
@@ -50,6 +60,8 @@ Rückblick page are full-page.
 ## Checks during the drive
 
 - **Focus after `g r`:** "✓ Abhaken" in all five viewports (read from `document.activeElement`).
+- **Focus on a plain load:** the active card; Tab 1 its hit, Tab 2 its primary (before round 1: 14 Tabs through the
+  rail).
 - **axe-core 4 (serious and critical):** `/review` fresh, and `/next` with the bar, desktop light and phone dark:
   **0** in all four.
 - **Console:** no errors, except the expected `ERR_INTERNET_DISCONNECTED` of shot 16 (taken offline on purpose).

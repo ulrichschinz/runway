@@ -64,6 +64,7 @@ describe('reviewSteps', () => {
     expect(steps.map((s) => s.goLabel)).toEqual(['rs.1go', 'rs.2go', 'rs.3go', 'rs.4go', 'rs.5go', null])
     expect(steps.map((s) => s.short)).toEqual(['rs.1short', 'rs.2short', 'rs.3short', 'rs.4short', 'rs.5short', 'rs.6short'])
     expect(steps.map((s) => s.until?.key ?? null)).toEqual(['rs.1until', null, null, 'rs.4until', null, null])
+    expect(steps.map((s) => s.until?.stay ?? null)).toEqual(['rs.1stay', null, null, 'rs.4stay', null, null])
   })
 
   it('gives each step its live count', () => {
@@ -226,8 +227,8 @@ describe('finishedView', () => {
     expect(finishedView(fin([]))).toEqual({ full: true, open: [], ring: 'done', underline: true, canRestart: true })
   })
 
-  it('a partial one names what was left open, with an empty ring and no underline', () => {
-    expect(finishedView(fin([5, 6]))).toEqual({ full: false, open: ['rs.5short', 'rs.6short'], ring: 'empty', underline: false, canRestart: true })
+  it('a partial one names what was left open, with a drawn (unfilled) coral ring and no underline', () => {
+    expect(finishedView(fin([5, 6]))).toEqual({ full: false, open: ['rs.5short', 'rs.6short'], ring: 'partial', underline: false, canRestart: true })
   })
 
   it('offers no restart before the stamp landed', () => {

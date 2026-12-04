@@ -15,14 +15,14 @@
  * The keyboard's way back is the existing `g r`: mounting the Rückblick ends the trip, and the
  * focus lands on "✓ Abhaken" there.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PillButton from '../../layout/ui/PillButton.vue'
 import { addMessages, t } from '../../shared/i18n.js'
 import reviewMessages from '../../shared/messages.review.de.js'
 import { trailFor } from '../../shared/weeklyReview.js'
 import InkStrike from '../components/InkStrike.vue'
-import { arrival, endTrip, load, returnDone, tick, useReviewProgress } from '../reviewProgress.js'
+import { arrival, endTrip, load, returnDone, tick, useCoarseNow, useReviewProgress } from '../reviewProgress.js'
 
 addMessages(reviewMessages)
 
@@ -30,14 +30,7 @@ const route = useRoute()
 const router = useRouter()
 const { gtd, stepRecord, steps } = useReviewProgress()
 
-const now = ref(Date.now())
-let clock = 0
-onMounted(() => {
-  clock = setInterval(() => {
-    now.value = Date.now()
-  }, 60_000)
-})
-onBeforeUnmount(() => clearInterval(clock))
+const now = useCoarseNow()
 
 watch(() => gtd.loaded, (loaded) => {
   if (loaded) load(gtd)
@@ -80,7 +73,12 @@ function act() {
           <span class="step">{{ t('rt.step', { n: trail.done, total: trail.total }) }}</span>
           <span class="what"><span class="ink"><span class="txt">{{ t(trail.what) }}</span><InkStrike :seed="'review-' + trail.id" /></span></span>
         </span>
-        <span class="phone-only">{{ t('rt.stepPhone', { name: t(trail.short), n: trail.done, total: trail.total }) }}</span>
+        <!-- phone and a crushed column: the step's short name, then the progress spelled as such
+             ("2/6 abgehakt"), so it never reads as a position next to a list's own "1 von 5" -->
+        <span class="phone-only">
+          <span class="pcount">{{ t('rt.stepPhone', { n: trail.done, total: trail.total }) }}</span>
+          <span class="pname">{{ t(trail.short) }}</span>
+        </span>
       </span>
       <span class="end">
         <span v-if="status" class="status" aria-live="polite">{{ status }}</span>
@@ -138,7 +136,9 @@ function act() {
   width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
   font-size: 20px; line-height: 1; color: var(--rw-mute);
 }
-.close:hover { color: var(--rw-text); background: var(--rw-hover); }
+@media (hover: hover) {
+  .close:hover { color: var(--rw-text); background: var(--rw-hover); }
+}
 
 /* a narrow page column (761–1180 px with a panel docked): the live count goes first, then the long line */
 @container trail (max-width: 560px) {
@@ -146,8 +146,11 @@ function act() {
 }
 @container trail (max-width: 440px) {
   .wide-only { display: none; }
-  .phone-only { display: block; font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone-only { display: grid; }
 }
+.pcount, .pname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcount { font-family: var(--rw-font-mono); font-size: 10.5px; line-height: 1.35; color: var(--rw-mute); }
+.pname { font-size: 13.5px; font-weight: 500; line-height: 1.3; }
 
 .trail-enter-active { transition: opacity var(--rw-dur-slow) var(--rw-ease), transform var(--rw-dur-slow) var(--rw-ease); }
 .trail-leave-active { transition: opacity var(--rw-dur-fast); }
@@ -159,9 +162,7 @@ function act() {
   .tickring { width: 40px; }
   .words { padding: 0 8px 0 2px; }
   .wide-only { display: none; }
-  .phone-only {
-    display: block; font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
+  .phone-only { display: grid; min-width: 0; }
   .status { display: none; }
   .go { padding: 0 14px; margin: -2px 0; }
   .close { width: 40px; height: 44px; margin: -2px 0; }

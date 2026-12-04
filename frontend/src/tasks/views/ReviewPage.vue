@@ -37,7 +37,7 @@ import InkStrike from '../components/InkStrike.vue'
 import { showDone } from '../listState.js'
 import { notice, showNotice, undoNotice } from '../notice.js'
 import {
-  activate, arrival, endTrip, finish, justFinished, later, load, restart, reviewDoneOpen, startTrip, tick, tripOf, untick,
+  activate, arrival, endTrip, finish, justFinishedOf, later, load, restart, reviewDoneOpen, startTrip, tick, tripOf, untick,
   useReviewProgress,
 } from '../reviewProgress.js'
 
@@ -81,7 +81,9 @@ const live = computed(() => {
       whyText: text(s.why),
       statusText: text(s.status),
       tagText: s.kind === 'auto' ? (ok ? t('rs.autoDone') : `${t('rs.byRunway')} · ${t(s.until.key)}`) : '',
-      actions: active ? cardActions(s, { visited: visited.value, open: progress.value.open }) : [],
+      // a held card whose step is ticked offers nothing more: only its ink plays out
+      actions: active && !ok ? cardActions(s, { visited: visited.value, open: progress.value.open }) : [],
+      stayText: s.kind === 'auto' && !ok && active && visited.value.includes(s.id) ? t(s.until.stay) : '',
     }
   })
   const done = rows.filter((r) => r.shownOk).length
@@ -101,7 +103,7 @@ const view = computed(() => frozen.value ?? live.value)
 const finishNames = computed(() => view.value.finish.open.map((k) => t(k)).join(', '))
 
 // ── the phases ────────────────────────────────────────────────────────────────────────
-const phase = computed(() => reviewPhase({ due: age.value?.due ?? true, status: restored.value.status, justFinished: justFinished.value }))
+const phase = computed(() => reviewPhase({ due: age.value?.due ?? true, status: restored.value.status, justFinished: justFinishedOf(gtd) }))
 const shownPhase = computed(() => (frozen.value ? 'steps' : phase.value))
 const finished = computed(() => finishedView(restored.value, { reviewPending: reviewPending.value }))
 const nextDay = computed(() => nextReviewDay(restored.value.record?.finished?.day ?? age.value?.day ?? null))
@@ -212,7 +214,15 @@ async function arrive() {
   }
   const a = arrival.value
   arrival.value = null
-  if (!a || shownPhase.value !== 'steps') return
+  if (shownPhase.value !== 'steps') return
+  if (!a) {
+    // a plain way here (no trip): the router leaves the focus alone, but where nothing holds it (a
+    // fresh load, `g r`) it starts at the card, so one Tab reaches its tick and the next its action
+    await nextTick()
+    const held = document.activeElement
+    if (!held || held === document.body) root.value?.querySelector('.step.active')?.focus({ preventScroll: true })
+    return
+  }
   const s = steps.value.find((x) => x.id === a.id)
   if (a.kind === 'back') {
     focusNext()
@@ -302,8 +312,8 @@ function showAllDone() {
           <div class="tally" aria-hidden="true">
             <span v-for="m in view.marks" :key="m.id" class="mark" :class="m.state"><InkStrike :seed="'review-seg-' + m.id" /></span>
           </div>
-          <p v-if="neverReviewed" class="first">{{ t('rs.first') }}</p>
         </div>
+        <p v-if="gtd.loaded && shownPhase === 'steps' && neverReviewed" class="first" :class="{ leaving }" data-fold>{{ t('rs.first') }}</p>
       </div>
     </template>
 
@@ -316,6 +326,7 @@ function showAllDone() {
             <li
               v-for="(r, i) in view.rows" :key="r.id" class="step"
               :class="[r.kind, { ok: r.shownOk, active: r.active }]" :style="{ '--i': i }" :aria-current="r.active ? 'step' : undefined"
+              :tabindex="r.active ? -1 : undefined"
             >
               <Transition name="fold">
                 <div v-if="r.active" class="eye fold"><div class="in"><EyebrowLine :parts="[t('rs.now')]" /></div></div>
@@ -323,7 +334,7 @@ function showAllDone() {
               <button
                 type="button" class="hit" role="checkbox" :aria-checked="r.shownOk ? 'true' : 'false'"
                 :aria-readonly="r.kind === 'auto' ? 'true' : undefined" :aria-labelledby="`rs-what-${r.id}`"
-                :aria-describedby="[!r.shownOk && `rs-why-${r.id}`, r.kind === 'auto' && `rs-tag-${r.id}`].filter(Boolean).join(' ') || undefined"
+                :aria-describedby="[!r.shownOk && `rs-why-${r.id}`, r.kind === 'auto' && `rs-tag-${r.id}`, r.stayText && `rs-stay-${r.id}`].filter(Boolean).join(' ') || undefined"
                 @click="onHit(r)"
               >
                 <span class="tickring" aria-hidden="true">
@@ -333,6 +344,7 @@ function showAllDone() {
                   <span :id="`rs-what-${r.id}`" class="what"><span class="ink"><span class="txt">{{ r.label }}</span><InkStrike :seed="'review-' + r.id" /></span></span>
                   <span v-if="!r.shownOk" :id="`rs-why-${r.id}`" class="why">{{ r.whyText }}</span>
                   <span v-if="r.kind === 'auto'" :id="`rs-tag-${r.id}`" class="tag">{{ r.tagText }}</span>
+                  <span v-if="r.stayText" :id="`rs-stay-${r.id}`" class="stay">{{ r.stayText }}</span>
                 </span>
               </button>
               <span v-if="r.active" class="go plain">{{ r.go ? r.statusText : t('rs.6short') }}</span>
@@ -345,7 +357,7 @@ function showAllDone() {
               </RouterLink>
               <span v-else class="go fixedgo">{{ t('rs.6short') }}</span>
               <Transition name="fold">
-                <div v-if="r.active" class="act fold">
+                <div v-if="r.active && r.actions.length" class="act fold">
                   <div class="in actions">
                     <template v-for="a in r.actions" :key="a.do">
                       <button v-if="a.do === 'later'" type="button" class="later" @click="onAction(r, a)">{{ t(a.key) }}</button>
@@ -369,7 +381,7 @@ function showAllDone() {
                 {{ t('rs.finish') }}
               </PillButton>
               <span class="hint">
-                <template v-if="!view.finish.primary">{{ t('rs.finishOpen', { names: finishNames }) }} · </template>{{ t('rs.finishHint') }}
+                {{ view.finish.primary ? t('rs.finishHint') : t('rs.finishOpen', { names: finishNames }) }}
               </span>
             </div>
           </div>
@@ -377,7 +389,7 @@ function showAllDone() {
       </template>
 
       <Transition v-else name="rise" appear>
-        <section class="finished" :class="{ partial: finished.ring === 'empty' }">
+        <section class="finished" :class="{ partial: finished.ring === 'partial' }">
           <span class="tickring big" aria-hidden="true">
             <span class="disc"><svg viewBox="0 0 24 24" class="check"><path pathLength="1" d="M7 12.5l3.2 3.2L17 9" /></svg></span>
           </span>
@@ -444,7 +456,8 @@ function showAllDone() {
 .mark.done :deep(.strike path) {
   opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset var(--rw-dur-strike) var(--rw-ease) 120ms, opacity 0s 120ms;
 }
-.first { margin: 10px 0 0; font-size: 13.5px; color: var(--rw-mute); }
+.first { margin: -2px 0 0; font-size: 13.5px; color: var(--rw-mute); transition: opacity var(--rw-dur-slow) var(--rw-ease); }
+.first.leaving { opacity: 0; }
 
 /* ── the coral underline under "sortiert": a full review, all week ── */
 .sealed :deep(h1 em) { position: relative; }
@@ -462,11 +475,11 @@ function showAllDone() {
 /* ── the steps ── */
 .checklist { transition: opacity var(--rw-dur-slow) var(--rw-ease); }
 .checklist.leaving { opacity: 0; }
-.steps { list-style: none; margin: 22px 0 0; padding: 0; }
+.steps { list-style: none; margin: 16px 0 0; padding: 0; }
 .step {
   position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 14px; align-items: center;
   grid-template-areas: '. eye eye' 'hit hit go' '. act act';
-  min-height: 64px; padding: 10px 4px; border-bottom: 1px solid var(--rw-rule); border-radius: 0;
+  min-height: 60px; padding: 8px 4px; border-bottom: 1px solid var(--rw-rule); border-radius: 0;
   transition: background var(--rw-dur-slow) var(--rw-ease), border-color var(--rw-dur-slow), padding var(--rw-dur-slow) var(--rw-ease), margin var(--rw-dur-slow) var(--rw-ease);
 }
 /* the marker rule of "Jetzt dran": its own element, a clean straight line in the rounded card */
@@ -480,13 +493,23 @@ function showAllDone() {
   padding: 16px 16px 18px 4px; margin: 6px 0;
 }
 .step.active::before { transform: scaleY(1); }
+.step:focus { outline: none; }
 
 .hit {
   grid-area: hit; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: center;
   min-width: 0; min-height: 44px; padding: 0; text-align: left; color: inherit; border-radius: var(--rw-radius-md);
   transition: background var(--rw-dur-fast);
 }
-.hand .hit:hover { background: var(--rw-hover); }
+/* touch keeps :hover after a tap: only a real pointer gets the fills */
+@media (hover: hover) {
+  .hand .hit:hover { background: var(--rw-hover); }
+  .hand .hit:hover .disc { box-shadow: inset 0 0 0 1.5px var(--rw-text); }
+  .go:hover, .later:hover { background: var(--rw-hover); }
+  .later:hover { color: var(--rw-text); }
+  .doneToggle:hover .chev { stroke: var(--rw-text); }
+  .doneToggle:hover :deep(.eyebrow) { color: var(--rw-text); }
+  .more:hover { color: var(--rw-text); }
+}
 .auto.ok .hit { cursor: default; }
 .tickring { width: 44px; height: 44px; display: grid; place-items: center; }
 .disc {
@@ -494,7 +517,6 @@ function showAllDone() {
   box-shadow: inset 0 0 0 1.5px var(--rw-mute);
   transition: box-shadow var(--rw-dur-fast), background var(--rw-dur-fast) var(--rw-ease), transform var(--rw-dur-fast) var(--rw-ease);
 }
-.hand .hit:hover .disc { box-shadow: inset 0 0 0 1.5px var(--rw-text); }
 .auto:not(.ok) .disc { box-shadow: none; border: 1.5px dashed var(--rw-mute); }
 .ok .disc, .finished:not(.partial) .disc { background: var(--rw-action); box-shadow: inset 0 0 0 1.5px var(--rw-action); border: 0; transform: scale(0.88); }
 .check { width: 24px; height: 24px; overflow: visible; }
@@ -504,7 +526,7 @@ function showAllDone() {
 }
 .ok .check path, .finished:not(.partial) .check path { stroke-dashoffset: 0; transition-delay: 60ms; }
 
-.body { display: block; min-width: 0; padding: 4px 0; }
+.body { display: block; min-width: 0; padding: 2px 0; }
 .what { display: block; font-size: 16px; font-weight: 500; line-height: 1.35; color: var(--rw-text); }
 .active .what { font-size: 17px; }
 .ink { position: relative; display: inline-block; max-width: 100%; vertical-align: top; }
@@ -516,12 +538,13 @@ function showAllDone() {
 }
 .why { display: block; margin-top: 2px; font-size: 13px; color: var(--rw-mute); }
 .tag { display: block; margin-top: 4px; font-family: var(--rw-font-mono); font-size: 11px; color: var(--rw-mute); }
+/* a runway step visited and still open: why it will not tick, and that finishing is still yours */
+.stay { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.4; color: var(--rw-mute); }
 
 .go {
   grid-area: go; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: var(--rw-radius-pill);
   font-size: 13.5px; font-weight: 500; white-space: nowrap; color: var(--rw-text); text-decoration: none;
 }
-.go:hover { background: var(--rw-hover); }
 .go.muted { color: var(--rw-mute); font-weight: 400; }
 .go.muted .arrow { opacity: 0.5; }
 .go.fixedgo, .go.plain { font-family: var(--rw-font-mono); font-size: 11.5px; font-weight: 400; color: var(--rw-mute); }
@@ -543,7 +566,6 @@ function showAllDone() {
   min-height: 44px; padding: 0 10px; border-radius: var(--rw-radius-pill);
   font-family: var(--rw-font-mono); font-size: 11.5px; color: var(--rw-mute);
 }
-.later:hover { color: var(--rw-text); background: var(--rw-hover); }
 
 /* the finish: a ripple over the ticked rings, then the checklist steps aside */
 .rippling .ok .disc { animation: ripple var(--rw-dur-base) var(--rw-ease) calc(var(--i) * 50ms) both; }
@@ -553,7 +575,7 @@ function showAllDone() {
   100% { transform: scale(0.88); }
 }
 
-.finish { margin: 22px 0 8px; }
+.finish { margin: 18px 0 8px; }
 .ready-line { margin: 0 0 12px; font-size: 15.5px; color: var(--rw-text); }
 .finish-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .finish:not(.ready) .finish-btn { border-color: var(--rw-rule-strong); color: var(--rw-text); padding: 0 18px; }
@@ -563,6 +585,9 @@ function showAllDone() {
 .finished { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; padding: 8px 4px 0; }
 .finished .tickring { align-self: start; }
 .finished .disc { width: 28px; height: 28px; }
+/* a partial review was recorded too: the coral ring and check, drawn, not filled */
+.finished.partial .disc { background: transparent; box-shadow: inset 0 0 0 1.5px var(--rw-action); transform: scale(0.88); }
+.finished.partial .check path { stroke: var(--rw-action); stroke-dashoffset: 0; }
 .fhead { margin: 9px 0 0; font-size: 17px; font-weight: 500; color: var(--rw-text); outline: none; }
 .fopen, .fnext { margin: 4px 0 0; font-size: 13.5px; color: var(--rw-mute); }
 .again { margin-top: 14px; }
@@ -576,8 +601,6 @@ function showAllDone() {
 .dt-label :deep(.sec) { margin: 0; }
 .chev { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--rw-mute); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--rw-dur-fast) var(--rw-ease); }
 .doneToggle[aria-expanded='true'] .chev { transform: rotate(90deg); }
-.doneToggle:hover .chev { stroke: var(--rw-text); }
-.doneToggle:hover :deep(.eyebrow) { color: var(--rw-text); }
 .none { margin: 12px 4px 0; color: var(--rw-mute); font-size: 14px; }
 /* 06 base.css .donelist: struck through, at rest */
 .rows { list-style: none; margin: 8px 0 0; padding: 0 4px; display: grid; gap: 7px; }
@@ -590,7 +613,6 @@ function showAllDone() {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0 4px;
   font-family: var(--rw-font-mono); font-size: 11.5px; color: var(--rw-mute);
 }
-.more:hover { color: var(--rw-text); }
 
 @media (prefers-reduced-motion: reduce) {
   .review *, .review *::before, .review *::after, .tally *, .tally *::before, .mark :deep(path), .ink :deep(path) { transition-delay: 0s !important; }
@@ -613,7 +635,9 @@ function showAllDone() {
   .step.ok .go { display: none; }
   .step.ok { min-height: 56px; }
   .step.active { padding: 14px 12px 16px 4px; }
-  .actions .primary { flex: 1 1 100%; min-height: 48px; }
+  /* the primary takes the whole line only when a secondary follows it; alone, "später" stays at its right */
+  .actions .primary { flex: 1 1 auto; min-height: 48px; }
+  .actions:has(.act-tick:not(.primary), .act-go:not(.primary)) .primary { flex-basis: 100%; }
   .actions .act-tick:not(.primary), .actions .act-go:not(.primary) { flex: 1; }
   .actions .later { margin-left: auto; }
   .finish.ready .finish-btn { flex: 1 1 100%; min-height: 48px; }

@@ -60,7 +60,7 @@ export function reviewCounts({ inbox, next, faellig, followUpCounts, projects, s
  * @param {Iterable<number>} [checked] the step ids the person ticked; ids of runway's steps are ignored
  * @returns {Array<{
  *   id: number, kind: 'auto'|'hand', what: string, why: {key: string, vars?: object},
- *   status: {key: string, vars?: object}, until?: {key: string}, auto: boolean, ok: boolean,
+ *   status: {key: string, vars?: object}, until?: {key: string, stay: string}, auto: boolean, ok: boolean,
  *   go: string|null, goLabel: string|null, short: string,
  * }>} `auto`: runway's condition holds now; `go`: the route of its list, or null
  */
@@ -81,7 +81,7 @@ export function reviewSteps(counts, checked = []) {
     step(1, {
       why: { key: 'rs.1w' },
       status: counts.inbox ? { key: 'rs.1s', vars: { n: counts.inbox } } : { key: 'rs.empty' },
-      until: { key: 'rs.1until' },
+      until: { key: 'rs.1until', stay: 'rs.1stay' },
       auto: counts.inbox === 0,
       go: '/inbox',
     }),
@@ -94,7 +94,7 @@ export function reviewSteps(counts, checked = []) {
     step(4, {
       why: stalled.length ? { key: 'rs.4stalled', vars: { p: stalled.join(', ') } } : { key: 'rs.4w' },
       status: stalled.length ? { key: 'proj.stalledN', vars: { n: stalled.length } } : { key: 'proj.allMoving' },
-      until: { key: 'rs.4until' },
+      until: { key: 'rs.4until', stay: 'rs.4stay' },
       auto: stalled.length === 0,
       go: '/projects',
     }),
@@ -192,9 +192,10 @@ export function reviewPhase({ due, status, justFinished }) {
 }
 
 /**
- * The finished card. A full review earns the coral ring and the underline under *sortiert*; a
- * partial one an empty ring and the steps left open; one recorded elsewhere (Claude, another
- * device) the ring without the underline. "Nochmal durchgehen" waits until the stamp landed.
+ * The finished card. A full review earns the filled coral ring and the underline under *sortiert*. A
+ * partial one was recorded too, so its ring is coral as well, but drawn only (`partial`), and the
+ * steps it left open are named. One recorded elsewhere (Claude, another device) has the filled ring
+ * without the underline. "Nochmal durchgehen" waits until the stamp landed.
  *
  * @param {{status: string, record?: object, landed?: boolean}} restored  `restoreProgress`'s answer
  * @param {{reviewPending?: boolean}} [ctx]
@@ -206,7 +207,7 @@ export function finishedView(restored, { reviewPending = false } = {}) {
   return {
     full,
     open: f.open.map((id) => `rs.${id}short`),
-    ring: full ? 'done' : 'empty',
+    ring: full ? 'done' : 'partial',
     underline: full,
     canRestart: !!restored.landed,
   }

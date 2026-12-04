@@ -169,7 +169,7 @@ describe('the keys the rules return instead of calling t()', () => {
     const counts = { inbox: 2, next: 1, due: 0, waitingDue: 0, waitingSoon: 0, someday: 1, stalled: ['Podcast'] }
     const steps = reviewSteps(counts)
     const done = reviewSteps({ ...counts, inbox: 0, stalled: [] }, [2, 3, 5, 6])
-    const keys = steps.flatMap((s) => [s.what, s.short, s.goLabel, s.until?.key].filter(Boolean))
+    const keys = steps.flatMap((s) => [s.what, s.short, s.goLabel, s.until?.key, s.until?.stay].filter(Boolean))
     for (const p of [reviewProgress(steps), reviewProgress(done)]) {
       keys.push(progressLine(p).key, ...finishLine(p).open)
     }
@@ -183,8 +183,9 @@ describe('the keys the rules return instead of calling t()', () => {
     keys.push(...`rs.now rs.tick rs.later rs.ticked rs.byRunway rs.autoDone rs.saidDone rs.saidOpen rs.saidNow rs.saidAll
       rs.saidLater rs.saidAuto rs.finishOpen rs.finishReady rs.finished rs.leftOpen rs.nextOn rs.again rs.first rs.progressDone
       rs.progressLabel rs.progressValue rs.doneToggle rt.region rt.step rt.stepPhone rt.tickBack rt.back rt.close notice.review
-      m.reviewLast m.reviewAgo m.reviewAgo1 m.reviewToday m.reviewNever m.reviewStart`.split(/\s+/))
+      m.reviewLast m.reviewAgo m.reviewAgo1 m.reviewToday m.reviewNever m.reviewStart m.reviewRunning m.reviewRunningAll m.reviewGoOn`.split(/\s+/))
     expect(keys).toContain('rs.6short')
+    expect(keys).toContain('rs.4stay')
     expect(keys).toContain('rs.progressAll')
     expect(keys.filter((key) => !known(key))).toEqual([])
     // the review table carries them now: the entry no longer does

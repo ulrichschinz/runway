@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { KEY, accountOf, forAccount, readKey, removeKey, writeKey } from '../shared/browserStorage.js'
 import {
   cursorAfter, emptyProgress, finishedProgress, restoreProgress, reviewAge, reviewCounts, reviewSteps,
@@ -29,8 +29,13 @@ const reviewKey = () => forAccount(KEY.review, accountOf())
 
 /** The stored record as last read or written (a step record or a finished one), or null. */
 export const record = ref(null)
-/** Set by `finish()` for this page's life: the finished card, whatever the stamp says yet. */
-export const justFinished = ref(false)
+/**
+ * The day `finish()` ran (memory only): the finished card that day, whatever the stamp says yet.
+ * Read as "just finished" only while it is still today (`justFinishedOf`), and cleared by a restart
+ * or a stale record, so a tab left open into the next week does not hold the card.
+ */
+export const justFinished = ref(null)
+export const justFinishedOf = (gtd) => !!justFinished.value && justFinished.value === gtd.today
 /** How the person came back from a trip: `{id, kind: 'ticked'|'back'|'auto'}`, for the page's motion. */
 export const arrival = ref(null)
 /** The Rückblick's "Erledigt · letzte 7 Tage" is open (memory only). */
@@ -100,6 +105,7 @@ export function load(gtd = useGtdStore(), now = Date.now()) {
   const r = restoredOf(gtd, now)
   if (r.status === 'stale') {
     record.value = null
+    justFinished.value = null
     removeKey(reviewKey())
   } else if (r.status === 'ok' || r.status === 'finished') {
     record.value = r.record
@@ -180,7 +186,7 @@ export function finish(openIds, now = Date.now()) {
   const gtd = useGtdStore()
   if (!gtd.loaded) return
   save(finishedProgress({ day: gtd.today, at: now, open: openIds }))
-  justFinished.value = true
+  justFinished.value = gtd.today
   gtd.recordReview()
 }
 
@@ -189,7 +195,23 @@ export function restart(now = Date.now()) {
   const gtd = useGtdStore()
   if (!gtd.loaded) return
   save(emptyProgress({ since: lastReviewAt(gtd), now }))
-  justFinished.value = false
+  justFinished.value = null
+}
+
+/**
+ * A coarse clock (once a minute) for a component's life, so a trip older than three hours drops
+ * its bar on its own, also in a tab left open overnight.
+ */
+export function useCoarseNow() {
+  const now = ref(Date.now())
+  let clock = 0
+  onMounted(() => {
+    clock = setInterval(() => {
+      now.value = Date.now()
+    }, 60_000)
+  })
+  onBeforeUnmount(() => clearInterval(clock))
+  return now
 }
 
 /** Reactive views for a component. */
