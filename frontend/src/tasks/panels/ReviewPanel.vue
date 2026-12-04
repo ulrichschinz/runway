@@ -5,13 +5,17 @@
  * never recorded: the rail's yellow ring, `reviewDue`) a way to begin it, with its keys `g` `r`.
  */
 import { computed } from 'vue'
-import { reviewAgoKey } from '../../shared/gtdRules.js'
-import { t } from '../../shared/i18n.js'
+import { reviewAge, reviewAgoKey } from '../../shared/weeklyReview.js'
+import { addMessages, t } from '../../shared/i18n.js'
+import reviewMessages from '../../shared/messages.review.de.js'
 import { useGtdStore } from '../stores/gtd.js'
 import PanelSection from './PanelSection.vue'
 
+// Its texts live in the Rückblick's table (brief 0077), which this lazy chunk shares with the page.
+addMessages(reviewMessages)
+
 const gtd = useGtdStore()
-const age = computed(() => gtd.reviewAge)
+const age = computed(() => (gtd.today ? reviewAge(gtd.summary?.last_review?.weekly, gtd.today) : null))
 /** `['Zuletzt ', 'Di 03.11.', ', vor 7 Tagen.']`: the day in the text's colour. */
 const last = computed(() => {
   const a = age.value

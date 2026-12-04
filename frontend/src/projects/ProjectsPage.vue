@@ -9,7 +9,7 @@
  * panels stand beside it as on every page (plan M12).
  */
 import './texts.js'
-import { computed, nextTick, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppFrame from '../layout/AppFrame.vue'
 import EmptyState from '../layout/ui/EmptyState.vue'
@@ -22,6 +22,9 @@ import { t } from '../shared/i18n.js'
 import { overviewCounts, overviewSections } from '../shared/projectOverview.js'
 import { useGtdStore } from '../tasks/stores/gtd.js'
 import ProjectRow from './ProjectRow.vue'
+
+// The Rückblick's way back during its trip into Projekte (brief 0077): a chunk of its own.
+const ReviewTrail = defineAsyncComponent(() => import('../tasks/review/ReviewTrail.vue'))
 
 const frame = useFrame()
 const gtd = useGtdStore()
@@ -162,6 +165,7 @@ useKeymap(
       </section>
     </template>
     <template #margin><component :is="frame.margin" :view="frame.props.value.view" /></template>
+    <template #trail><ReviewTrail /></template>
   </AppFrame>
 </template>
 

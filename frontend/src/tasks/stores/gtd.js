@@ -31,7 +31,7 @@ import { dayOf, plusDays, timeOf } from '../../shared/dates.js'
 import { countsAsPlanned, dayProgress, lensCaption } from '../../shared/dayProgress.js'
 import {
   beforeOf, clarifyPayload, contextPayload, inversePayload, listOf, listPayload, planPayload, projectNameError, tagPayload,
-  reviewAge as reviewAgeRule, reviewDue as reviewDueRule,
+  reviewDue as reviewDueRule,
 } from '../../shared/gtdRules.js'
 import { cap } from '../../shared/capping.js'
 import { isDeferred } from '../../shared/detailFields.js'
@@ -237,8 +237,6 @@ export const useGtdStore = defineStore('gtd', () => {
   const caption = computed(() => (progress.value ? lensCaption(progress.value) : ''))
   /** The weekly review is due: never done, or last done seven or more days ago (06 rail). */
   const reviewDue = computed(() => reviewDueRule(summary.value?.last_review?.weekly, today.value))
-  /** The margin's Rückblick (plan M12): the last weekly review's day and the days since. */
-  const reviewAge = computed(() => (today.value ? reviewAgeRule(summary.value?.last_review?.weekly, today.value) : null))
   /** The margin's Nachhaken (plan M12): Warten auf's due and this week's follow-ups, three at most. */
   const followUps = computed(() => (today.value ? followUpsRule(waiting.value, today.value) : { due: 0, rows: [] }))
   /** The Rückblick's step 3 (plan M14): Warten auf's follow-ups that have come, and those of the coming week. */
@@ -415,7 +413,7 @@ export const useGtdStore = defineStore('gtd', () => {
     summary, today, loaded, stand, offline, lastAction, inboxDot, recurred,
     // lists
     open, taskOf, uuidNow, keepAside, inbox, next, waiting, someday, unlisted, doneToday, doneWeek, projects,
-    contexts, contextChoices, contextCount, progress, caption, reviewDue, reviewAge, followUps, followUpCounts, sectionsFor,
+    contexts, contextChoices, contextCount, progress, caption, reviewDue, followUps, followUpCounts, sectionsFor,
     // the outbox
     ops: outbox.ops, failed, paused, held,
     // actions

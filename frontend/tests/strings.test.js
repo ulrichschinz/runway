@@ -17,7 +17,9 @@ import projectMessages from '../src/shared/messages.projects.de.js'
 import reviewMessages from '../src/shared/messages.review.de.js'
 import settingsMessages from '../src/shared/messages.settings.de.js'
 import { copyFailedKey, passwordError, roleError } from '../src/shared/settingsRules.js'
-import { reviewHead, reviewSteps } from '../src/shared/weeklyReview.js'
+import {
+  cardActions, finishLine, finishedProgress, finishedView, progressLine, reviewAgoKey, reviewHead, reviewProgress, reviewSteps,
+} from '../src/shared/weeklyReview.js'
 
 // A lazy page's own table (briefs 0060, 0061) is part of the catalogue; `t()` reads them all.
 const LAZY_TABLES = { projects: projectMessages, review: reviewMessages, settings: settingsMessages }
@@ -161,6 +163,33 @@ describe('the keys the rules return instead of calling t()', () => {
     expect(keys).toContain('rs.5s1')
     expect(keys).toContain('review.never')
     expect(keys.filter((key) => !known(key))).toEqual([])
+  })
+
+  it('every key the guided review returns exists, and the moved keys left the entry table (brief 0077)', () => {
+    const counts = { inbox: 2, next: 1, due: 0, waitingDue: 0, waitingSoon: 0, someday: 1, stalled: ['Podcast'] }
+    const steps = reviewSteps(counts)
+    const done = reviewSteps({ ...counts, inbox: 0, stalled: [] }, [2, 3, 5, 6])
+    const keys = steps.flatMap((s) => [s.what, s.short, s.goLabel, s.until?.key].filter(Boolean))
+    for (const p of [reviewProgress(steps), reviewProgress(done)]) {
+      keys.push(progressLine(p).key, ...finishLine(p).open)
+    }
+    for (const s of steps) {
+      for (const visited of [[], [s.id]]) keys.push(...cardActions(s, { visited, open: 3 }).map((a) => a.key))
+    }
+    for (const open of [[], [1, 2, 3, 4, 5, 6]]) {
+      keys.push(...finishedView({ status: 'finished', record: finishedProgress({ day: '2026-12-04', at: 1, open }), landed: true }).open)
+    }
+    keys.push(...[0, 1, 5].map(reviewAgoKey))
+    keys.push(...`rs.now rs.tick rs.later rs.ticked rs.byRunway rs.autoDone rs.saidDone rs.saidOpen rs.saidNow rs.saidAll
+      rs.saidLater rs.saidAuto rs.finishOpen rs.finishReady rs.finished rs.leftOpen rs.nextOn rs.again rs.first rs.progressDone
+      rs.progressLabel rs.progressValue rs.doneToggle rt.region rt.step rt.stepPhone rt.tickBack rt.back rt.close notice.review
+      m.reviewLast m.reviewAgo m.reviewAgo1 m.reviewToday m.reviewNever m.reviewStart`.split(/\s+/))
+    expect(keys).toContain('rs.6short')
+    expect(keys).toContain('rs.progressAll')
+    expect(keys.filter((key) => !known(key))).toEqual([])
+    // the review table carries them now: the entry no longer does
+    expect(['notice.review', 'm.reviewLast', 'm.reviewAgo', 'm.reviewAgo1', 'm.reviewToday', 'm.reviewNever', 'm.reviewStart']
+      .filter((key) => has(key))).toEqual([])
   })
 
   it('every key the settings rules return exists, and every Claude step has a German title', () => {
