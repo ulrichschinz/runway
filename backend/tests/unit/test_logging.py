@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import create_access_token, hash_password, legacy_bcrypt_hash
+from app.auth import create_access_token, hash_password
 from app.config import settings
 from app.logging_setup import (
     REDACTION_MARKER,
@@ -260,13 +260,20 @@ def test_a_real_api_key_is_redacted_under_a_neutral_name():
     assert key not in stream.getvalue()
 
 
+def _bcrypt_shaped(_password: str) -> str:
+    # The shape passlib wrote, built here rather than written down: bcrypt is no longer a
+    # dependency (brief 0079), and a literal hash would be a committed credential to the scan.
+    return "$2b$12$" + "N" * 53
+
+
 @pytest.mark.parametrize(
     ("make", "prefix"),
-    [(legacy_bcrypt_hash, "$2b$"), (hash_password, "$argon2id$")],
+    [(_bcrypt_shaped, "$2b$"), (hash_password, "$argon2id$")],
     ids=["bcrypt", "argon2id"],
 )
 def test_a_password_hash_is_redacted_under_a_neutral_name(make, prefix):
-    """Both stored shapes: the passlib-era bcrypt hash and, since brief 0067, Argon2id."""
+    """Both shapes a stored hash has had: the passlib-era bcrypt hash (no longer verified, still
+    redacted — an old log or backup may carry one) and, since brief 0067, Argon2id."""
     hashed = make("correct horse battery staple")
     assert hashed.startswith(prefix)
 

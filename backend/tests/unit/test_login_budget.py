@@ -101,9 +101,9 @@ def kdf_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     calls: list[str] = []
     real = auth_router.check_password
 
-    def counting(password, stored, *, phase):
+    def counting(password, stored):
         calls.append("kdf")
-        return real(password, stored, phase=phase)
+        return real(password, stored)
 
     monkeypatch.setattr(auth_router, "check_password", counting)
     return calls
@@ -126,13 +126,13 @@ class TestAParallelBurst:
         from app.routers import auth as auth_router
 
         gate = _Gate(self.BURST, BARRIER_TIMEOUT)
-        real_phase = auth_router._phase
+        real_account = auth_router._account
 
-        async def held_phase(db):
+        async def held_account(db, username):
             await gate.wait()
-            return await real_phase(db)
+            return await real_account(db, username)
 
-        monkeypatch.setattr(auth_router, "_phase", held_phase)
+        monkeypatch.setattr(auth_router, "_account", held_account)
         return gate
 
     def test_the_account_budget_holds_under_a_burst(

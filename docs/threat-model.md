@@ -299,14 +299,10 @@ origin check covers what a reader of this repository knows; the runbook generate
 
 **Password hashes** — Argon2id through argon2-cffi since brief 0067 (finding SEC-006, ADR 0044
 Decision 5), at parameters measured against a 64 MiB / 250 ms budget
-([`backend/app/auth.py`](../backend/app/auth.py)). Hashes written before it are passlib-era bcrypt,
-which read only the first 72 UTF-8 bytes; they are still verified (`SHIM-SEC-009`) and replaced by
-Argon2id on the next exact login. A bcrypt match for an input of 72 bytes or more is ambiguous —
-the hash cannot tell the real password from its prefix plus anything — so it is never written as
-the new hash: it is accepted for a window with `password_change_required` and refused after it.
-During the 7-day soak, when new hashes are still bcrypt, a new password must be shorter than 72 bytes,
-so the alias is never created new, and the forced change refuses a new password that keeps the
-ambiguous current one's first 72 bytes (brief 0067, R6). A password being set is bounded at 1024 UTF-8
+([`backend/app/auth.py`](../backend/app/auth.py)). The passlib-era bcrypt hashes, which read only the
+first 72 UTF-8 bytes, were migrated to Argon2id on login; with none left in production bcrypt was
+removed on 2026-12-17 (brief 0079). Argon2id is the only scheme verified: a `$2…` hash left in `users`
+never verifies, at the cost of any other failed login, and needs the operator reset. A password being set is bounded at 1024 UTF-8
 bytes and needs 8 and no NUL; one being given (login, current password) at 4096, the previous image's
 bound (R7); and the body of an auth
 request at 16 KiB. A hash is treated as credential-equivalent throughout, because it is
@@ -376,13 +372,13 @@ a literal.
   no distinctive shape and is kept out of logs by never being logged, not by the filter
   (`RISK-OPS-005`).
 - Secret scanning is pattern-based and reads only the current tree. `RISK-DEP-002`.
-- `bcrypt` 4.0.1 stays only to verify the hashes passlib wrote, until `SHIM-SEC-009`'s contract;
-  passlib itself is gone (brief 0067). `RISK-DEP-003`.
+- passlib is gone (brief 0067) and `bcrypt` too (brief 0079); `argon2-cffi-bindings` is a native
+  extension pinned in the intent. `RISK-DEP-003`.
 - The Argon2id latency on the deploy host is the operator's measurement, not a test's
-  (`python -m app.auth` times a whole login, bcrypt check included). `RISK-TEST-003`.
+  (`python -m app.auth` times a whole login). `RISK-TEST-003`.
 - Uniform login work holds only while every Argon2id hash is at the current parameters. Changing them
-  after Switch 1 makes a not-yet-rehashed account slower or faster to refuse than an unknown one until
-  it logs in once; the runbook allows a change only before Switch 1 (brief 0067).
+  makes a not-yet-rehashed account slower or faster to refuse than an unknown one until it logs in
+  once; the runbook requires such a change to be recorded as a residual here (brief 0067, brief 0079).
 
 ---
 
@@ -616,8 +612,8 @@ Everything that enters the running image is pinned by content, not by name.
 
 **Asserted**
 - **passlib was removed in brief 0067.** Argon2id comes from `argon2-cffi`, whose native binding is
-  pinned in the intent file to a release older than two weeks; `bcrypt` 4.0.1 remains only to verify
-  legacy hashes, and its pin is no longer load-bearing. `RISK-DEP-003`.
+  pinned in the intent file to a release older than two weeks. `bcrypt`, kept to verify legacy hashes,
+  was removed in brief 0079. `RISK-DEP-003`.
 - The Arch archive snapshot is a date somebody must move deliberately. Nothing announces that a
   pinned date has aged, and a snapshot left alone accumulates unpatched packages. `RISK-DEP-001`.
 - Pinning is not provenance. Nothing here verifies image signatures or attestations, and a digest
@@ -648,10 +644,10 @@ limiter into a user enumeration oracle, and the log line and the audit row are w
 distinguish "no such account" from "wrong password" for exactly the same reason. Every failure inside
 the budget is an audit row — so at most `LOGIN_GLOBAL_RATE_LIMIT` per window — and refusals are
 counted into one row per key and window plus a summary, so a hammered account cannot grow
-`audit.db` one row per request. **Nor does the time** (since brief 0067): every login does one
-Argon2id verification and one bcrypt check at the production cost, against a dummy where the account
-has no hash of that kind, so an unknown account, a bcrypt account and an Argon2id account cost the
-same and answer the same 401 (`test_password_kdf.py::TestUniformWork`). That is equal work, not a
+`audit.db` one row per request. **Nor does the time** (since brief 0067): every login does exactly
+one Argon2id verification at the production cost — since brief 0079 nothing else — against a dummy
+where the account has no Argon2id hash, so an unknown account, an account with a leftover non-Argon2id
+hash and an Argon2id account cost the same and answer the same 401 (`test_password_kdf.py::TestUniformWork`). That is equal work, not a
 constant-time guarantee: the event loop, the database lookup and the rehash on a *successful* login
 still differ, and nothing measures response times.
 

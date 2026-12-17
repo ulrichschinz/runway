@@ -23,15 +23,13 @@ describe('passwordError', () => {
     expect(passwordError({ current: 'pw', next: 'ääää', confirm: 'ääää' })).toBeNull()
   })
 
-  // Brief 0067, R6: a bcrypt-era hash read only 72 bytes, so a new password sharing the current
-  // one's first 72 UTF-8 bytes would keep whatever value that hash accepted. Refused before sending.
-  it('refuses a new password that is the current one or shares its first 72 bytes', () => {
+  // Brief 0079: bcrypt is gone, so only a new password equal to the current one is refused; one
+  // sharing the current one's first 72 UTF-8 bytes is an ordinary change (brief 0067's R6 is retired).
+  it('refuses a new password that is the current one, and only that', () => {
     expect(passwordError({ current: 'gleich-lang-genug', next: 'gleich-lang-genug', confirm: 'gleich-lang-genug' })).toBe('set.pw.same')
     const prefix = 'ä'.repeat(36) // 72 bytes
     const other = prefix + '-anders'
-    expect(passwordError({ current: prefix + '-alt', next: other, confirm: other })).toBe('set.pw.same')
-    const differs = 'ä'.repeat(35) + 'ab-neu'
-    expect(passwordError({ current: prefix + '-alt', next: differs, confirm: differs })).toBeNull()
+    expect(passwordError({ current: prefix + '-alt', next: other, confirm: other })).toBeNull()
   })
 
   it('takes a current password of up to 4096 bytes (it was set before the rule)', () => {

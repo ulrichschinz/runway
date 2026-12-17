@@ -27,23 +27,16 @@ def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     """REDUCED, TEST-ONLY PASSWORD-HASH PARAMETERS — never production values.
 
     The suite hashes or verifies a password in almost every test, and every login does one
-    Argon2id verification and one bcrypt check (SEC-006: uniform work). At the production
-    parameters (Argon2id t=3, 64 MiB; bcrypt cost 12) that is a quarter of a second per login,
-    which would push the gate over its budget — the failure mode the budget exists to prevent.
+    Argon2id verification (SEC-006: uniform work). At the production parameters (t=3, 64 MiB)
+    that is most of a tenth of a second per login, which would push the gate over its budget —
+    the failure mode the budget exists to prevent.
 
-    So for the duration of a test:
-    - Argon2id runs at t=1, m=8 KiB, p=1 (the library minimum region);
-    - the bcrypt dummy and the soak-time bcrypt writer run at cost 4;
-    - the 7-day soak is zero, so a fresh test database is already past Switch 1 and writes
-      Argon2id, which is production's steady state. `TestTheSoak` restores the real soak.
-
-    The algorithms are unchanged; only the work factors are. Exactly one test,
+    So for the duration of a test Argon2id runs at t=1, m=8 KiB, p=1 (the library minimum
+    region). The algorithm is unchanged; only the work factor is. Exactly one test,
     `test_password_kdf.py::TestKdfUnit::test_one_hash_at_production_parameters`, hashes at
     the production parameters (RISK-TEST-003): it proves they are valid and verify, not how
     long they take on the deploy host.
     """
-    from datetime import timedelta
-
     from argon2 import PasswordHasher, Type
 
     from app import auth
@@ -55,8 +48,6 @@ def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
             time_cost=1, memory_cost=8, parallelism=1, hash_len=32, salt_len=16, type=Type.ID
         ),
     )
-    monkeypatch.setattr(auth, "LEGACY_BCRYPT_COST", 4)
-    monkeypatch.setattr(auth, "KDF_SOAK", timedelta(0))
 
 
 @pytest.fixture

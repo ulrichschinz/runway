@@ -94,8 +94,9 @@ _SEGMENT_SPLIT = re.compile(r"[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])")
 #   JWT      three base64url segments; every token this app mints starts `eyJ` because that
 #            is `{"` base64url-encoded, and the header always begins that way
 #   bcrypt   passlib's modular-crypt output — `$2b$<cost>$` plus 53 characters. A hash is a
-#            credential-equivalent here: it is offline-attackable, which is the whole
-#            argument in RISK-DEP-003 for keeping bcrypt's cost where it is
+#            credential-equivalent here: it is offline-attackable. No longer written or
+#            verified since brief 0079, but an old backup, a restored row or a log line may
+#            still carry one, so the shape stays redacted
 #   argon2id the PHC string argon2-cffi writes since brief 0067 (SEC-006):
 #            `$argon2id$v=19$m=…,t=…,p=…$<salt>$<hash>`, both in unpadded standard base64 — the
 #            same offline-attackable argument as bcrypt, at a different shape

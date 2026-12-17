@@ -9,12 +9,9 @@
 
 export const PASSWORD_MIN_BYTES = 8
 export const PASSWORD_MAX_BYTES = 1024
-// A password being given (login, the current password) may be longer: the previous image accepted
-// up to 4096 bytes (bcrypt read 72), and an account set up then must still reach the server, which
-// flags it or names the operator reset (brief 0067, R7).
+// A password being given (login, the current password) may be longer: the image before brief 0067
+// accepted up to 4096 bytes, and the server still does (brief 0067, R7).
 export const PASSWORD_GIVEN_MAX_BYTES = 4096
-// bcrypt read only this many bytes of a password.
-export const BCRYPT_INPUT_BYTES = 72
 
 const encoder = new TextEncoder()
 
@@ -41,23 +38,9 @@ export function passwordProblem(value, { isNew }) {
 }
 
 /**
- * Whether `next` is `current` or shares its first 72 UTF-8 bytes. A bcrypt-era hash read only
- * those, so such a "new" password would keep whatever that hash accepted (brief 0067, R6).
- *
- * @param {string} current
- * @param {string} next
- */
-export function sharesTheBcryptPrefix(current, next) {
-  if (current === next) return true
-  const a = encoder.encode(current ?? '').slice(0, BCRYPT_INPUT_BYTES)
-  const b = encoder.encode(next ?? '').slice(0, BCRYPT_INPUT_BYTES)
-  return a.length === BCRYPT_INPUT_BYTES && a.length === b.length && a.every((byte, i) => byte === b[i])
-}
-
-/**
- * Where a successful login goes. A login the server accepted through a bcrypt-era hash for a
- * password of 72 bytes or more says `password_change_required`: that hash cannot be upgraded from
- * what was typed, so the person is sent to set a new password before the window closes.
+ * Where a successful login goes. `password_change_required` sent the person to set a new password
+ * when a bcrypt-era hash had accepted a password of 72 bytes or more. Since brief 0079 the server
+ * keeps the field but always says false; this honours it until the field is removed.
  *
  * @param {{password_change_required?: boolean}|undefined} answer  the login's response body
  * @param {string|null|undefined} next  the safe return path, if any

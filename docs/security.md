@@ -288,29 +288,24 @@ deferred (ADR 0045).
 Since brief 0067 (finding SEC-006, ADR 0044 Decision 5):
 
 - **Hash: Argon2id** (argon2-cffi; t=3, 64 MiB, one lane — measured against a 250 ms / 64 MiB
-  budget per verification and 500 ms per login, bcrypt check included). Hashes from before are passlib-era bcrypt and are still verified (`SHIM-SEC-009`).
+  budget per verification, which since brief 0079 is also a whole login). The only scheme verified:
+  the passlib-era bcrypt hashes were migrated on login and bcrypt was removed on 2026-12-17 (brief
+  0079), so a `$2…` hash left in `users` never verifies and needs the operator reset.
 - **Limits, in UTF-8 bytes:** a password being set (register, change) **8 to 1024** and without a
   NUL character; a password being given (login, the current password) at most **4096** — the bound
-  the previous image enforced (passlib), so an account with a long bcrypt-era password still reaches
-  the flagged or audited path instead of a silent 422 (brief 0067, R7). Outside the rule is **422**,
+  the image before brief 0067 enforced (passlib), kept so no client is refused by parsing a length
+  it could send before (brief 0067, R7). Outside the rule is **422**,
   before any hash or query. A login has no minimum, so a password set before the rule still works.
 - **Body limit:** **16 KiB** on `/auth/*`, **1 MiB** elsewhere, **413** before routing — in the
   backend itself and, for `/api/auth/`, at nginx.
-- **Migration:** an exact bcrypt login (input of 71 bytes or fewer) is rehashed to Argon2id by a
-  compare-and-swap on the old hash; no session ends. A bcrypt match for 72 bytes or more is never
-  rehashed from what was typed — bcrypt saw only the first 72 — so the login answers
-  `password_change_required: true`, both UIs send the person to Einstellungen — where a new
-  password sharing the current one's first 72 bytes (the same value retyped, or a guessed prefix
-  plus anything) is refused with 422, so the prefix-accepted value never becomes the hash on this
-  route either (brief 0067, R6) — and after the window
-  such a login is refused and needs the operator reset (`docs/operations.md`).
-- **No oracle:** every login costs one Argon2id and one bcrypt operation whatever the account, and
-  every failure is the same 401 `Invalid credentials`. A NUL byte is a 401, no longer a 500.
-- **Timeline**, from the image's first boot (`site_settings.password_kdf_expand_at`): 7 days of
-  bcrypt writes (so a rollback can still verify — and in that week a new password must be shorter
-  than 72 bytes, so bcrypt stores it whole), then Argon2id writes and rehash-on-login, and from
-  day 67 the ambiguous case refused. No deploy and no setting moves a step; a missing row fails
-  closed.
+- **Rehash-on-login:** an Argon2id hash at other parameters than the current ones is replaced by a
+  compare-and-swap on the verified hash; no session ends. (Until brief 0079 this also migrated the
+  bcrypt hashes; the 7-day soak, the 67-day window for bcrypt matches of 72 bytes or more and
+  `password_change_required` belonged to that migration — the field is kept, deprecated and always
+  false.)
+- **No oracle:** every login costs exactly one Argon2id verification whatever the account — against a
+  dummy for an unknown account or a stored hash that is not Argon2id — and every failure is the same
+  401 `Invalid credentials`. A NUL byte is a 401, no longer a 500.
 
 ## Login throttling
 
@@ -352,9 +347,10 @@ answers **429** with `Retry-After` when any of them is full:
   a declared proxy that came back at another address after a recreate, and counting it would be the
   same one-budget-for-everybody failure. The backend logs a `WARNING` (`login request from an
   undeclared proxy`) at most once per window, without the address (brief 0069, R9).
-- **The global brake's size.** One failed verification (Argon2id + bcrypt) measured 0.26 s on the
-  development machine, and it runs on the event loop. 300 failures per 300 s window is therefore
-  about a quarter of the loop — enough to stop a spray before it degrades the service, high enough
+- **The global brake's size.** One failed verification (then Argon2id + bcrypt) measured 0.26 s on the
+  development machine, and it runs on the event loop. 300 failures per 300 s window was therefore
+  about a quarter of the loop (since brief 0079 a failure is one Argon2id verification, about 0.08 s
+  there, so less than a tenth) — enough to stop a spray before it degrades the service, high enough
   that it is not the first thing an attacker trips.
 - **Audit and log.** Every failure inside the budget is an `auth.login.failed` row, as before — at
   most `LOGIN_GLOBAL_RATE_LIMIT` per window; a wrong current password in a password change is an

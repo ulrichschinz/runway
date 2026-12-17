@@ -13,7 +13,8 @@
   `backend/app/dependencies.py`, the `/auth/apikey*` routes, `API_KEY_LEGACY_CUTOFF`, the new UI's
   settings page, `tools/checks/secret_scan.py`, `WAIVER-SEC-003`
 - **Brief:** [0066](../briefs/0066-a-password-change-ends-every-session.md); Decision 5:
-  [0067](../briefs/0067-passwords-are-hashed-with-argon2id.md) (amended 2026-11-24); Decision 6:
+  [0067](../briefs/0067-passwords-are-hashed-with-argon2id.md) (amended 2026-11-24), its contract step
+  [0079](../briefs/0079-bcrypt-is-removed.md) (amended 2026-12-17); Decision 6:
   [0070](../briefs/0070-api-keys-are-stored-as-hashes.md) (amended 2026-11-25)
 
 This record was written for milestone M2.1 of the security remediation plan (finding **REV-001**)
@@ -168,6 +169,27 @@ written once; missing fails closed to Argon2id and no ambiguous login):
 - *Contract (deferred, its own change):* remove bcrypt, the dummy, the row and the dependency once no
   bcrypt hash remains (the rest reset by the operator). `SHIM-SEC-009`, expiring 2027-04-30.
 
+**Contract — done 2026-12-17 (brief 0079).** On that day production held two accounts, both Argon2id:
+the last bcrypt account was rehashed by its owner's login, and the only other one, an inactive test
+account, was deleted by the operator after a backup. Switch 2 (day 67, 2027-02-01) had **not** passed;
+the owner decided to contract anyway, because the day-67 window only protects an account that still has
+a bcrypt hash, and none was left. Removed: bcrypt verification, the bcrypt dummy, the soak writer and
+its 72-byte refusal, the ambiguous-case outcomes (`change_required`, the 72-byte-prefix refusal on a
+password change, the audited `bcrypt-era password` details), the phase machinery, every read and write
+of `password_kdf_expand_at`, and the `bcrypt` dependency; `SHIM-SEC-009` is retired. What holds now:
+
+- Points 1–3 and 5 stand, with point 5 reduced to **one Argon2id verification per login** — against the
+  stored hash when it is Argon2id, against a dummy otherwise (unknown account, or anything else stored,
+  such as a leftover `$2…` hash). A stored hash that is not Argon2id never verifies; the operator reset
+  is the way back for such an account.
+- Point 4 is history: no bcrypt hash is verified, so no case is ambiguous.
+- `Token.password_change_required` stays in the schema, **always false and marked deprecated**, so no
+  client of the published REST surface breaks; removing it is a public-surface contract of its own.
+- An existing `password_kdf_expand_at` row is left in place and read by nothing: an image before brief
+  0079, if rolled back to, reads it and stays past its soak (writing Argon2id), where a deleted row would
+  restart a week of bcrypt writes this image cannot verify.
+- Rollback across brief 0079 is safe: the image before it verifies Argon2id.
+
 Rejected: **pre-hashing** (SHA-256 then bcrypt) — still bcrypt, and every stored hash would need the
 password to convert anyway; **rehashing the ambiguous input** — makes a guessed prefix plus junk the
 authoritative password and locks the owner out; **writing Argon2id from the first minute** — a
@@ -177,7 +199,7 @@ the parameters or the dates** — the knob that gets turned, as Decision 3 says.
 Consequences: after Switch 1 the previous image cannot verify Argon2id hashes (passlib raises: 500 at
 login for those accounts), so the rollback target from then on is this image or later. Every login
 costs one Argon2id verification plus one cost-12 bcrypt check (about 250 ms on the development host)
-until the contract removes bcrypt. A lone surrogate in any JSON string field makes FastAPI's own 422
+until the contract removes bcrypt — since brief 0079, one Argon2id verification (about 75 ms there). A lone surrogate in any JSON string field makes FastAPI's own 422
 renderer fail with 500 — pre-existing and not specific to passwords; recorded in brief 0067.
 
 ## Decision 6 — API keys: a hash, a public id, shown once, ended by date (M4)

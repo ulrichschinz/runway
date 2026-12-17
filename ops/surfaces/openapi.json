@@ -458,7 +458,7 @@
             "type": "string"
           },
           "new_password": {
-            "description": "The password to set: 8 to 1024 bytes in UTF-8 (counted in bytes, not characters), no NUL character. For up to 7 days after the server's password-hashing upgrade, shorter than 72 bytes.",
+            "description": "The password to set: 8 to 1024 bytes in UTF-8 (counted in bytes, not characters), no NUL character.",
             "maxLength": 1024,
             "title": "New Password",
             "type": "string"
@@ -1438,7 +1438,8 @@
           },
           "password_change_required": {
             "default": false,
-            "description": "True when this login was accepted by a pre-2026-11 bcrypt hash for a password of 72 bytes or more. bcrypt read only its first 72 bytes, so the stored hash cannot be upgraded from it: set a new password (PUT /auth/password). After a transition window such a login is refused.",
+            "deprecated": true,
+            "description": "Deprecated, always false. It reported a login accepted by a pre-2026-11 bcrypt hash for a password of 72 bytes or more; bcrypt hashes are no longer verified, so that case no longer exists. Kept so existing clients do not break.",
             "title": "Password Change Required",
             "type": "boolean"
           },
@@ -1457,7 +1458,7 @@
       "UserCreate": {
         "properties": {
           "password": {
-            "description": "The password to set: 8 to 1024 bytes in UTF-8 (counted in bytes, not characters), no NUL character. For up to 7 days after the server's password-hashing upgrade, shorter than 72 bytes.",
+            "description": "The password to set: 8 to 1024 bytes in UTF-8 (counted in bytes, not characters), no NUL character.",
             "maxLength": 1024,
             "title": "Password",
             "type": "string"

@@ -18,12 +18,6 @@ argon2-cffi==25.1.0
 # wheels for amd64 and arm64, which python:3.13-slim (glibc 2.41) installs without a compiler.
 argon2-cffi-bindings==25.1.0
 
-# Only to VERIFY the bcrypt hashes passlib wrote before brief 0067 (SHIM-SEC-009), and to write
-# bcrypt during the 7-day soak after the first boot. app/auth.py truncates to 72 bytes itself,
-# so the passlib-era reason for this pin (passlib reads an attribute bcrypt 5 removed) is gone;
-# bcrypt 5 also refuses >72-byte input, which app/auth.py never passes. Kept at 4.0.1 so this
-# change moves one thing at a time; removed entirely by the contract step of brief 0067.
-bcrypt==4.0.1
 # Not imported by the application: FastAPI needs it only for a route that declares Form/File, and none
 # does (tests/unit/test_dependency_fixes.py holds that). It is in the image anyway — mcp depends on it —
 # so it is pinned here, past CVE-2024-53981 (first fix 0.0.18) and every later advisory OSV listed for

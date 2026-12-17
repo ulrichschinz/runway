@@ -279,8 +279,7 @@ def _checked(new: bool):
 # bound the previous image enforced, so no account that logged in before is refused here (R7).
 _SET_RULE = (
     f"{PASSWORD_MIN_BYTES} to {PASSWORD_MAX_BYTES} bytes in UTF-8 (counted in bytes, not "
-    "characters), no NUL character. For up to 7 days after the server's password-hashing upgrade, "
-    "shorter than 72 bytes."
+    "characters), no NUL character."
 )
 NewPassword = Annotated[
     str,
@@ -314,12 +313,14 @@ class UserLogin(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"  # noqa: S105  # OAuth token type name, not a credential
+    # Brief 0079: kept in the schema, always false, so no client that reads it breaks. The case
+    # it reported (a bcrypt hash accepting a password by its first 72 bytes) no longer exists.
     password_change_required: bool = Field(
         default=False,
-        description="True when this login was accepted by a pre-2026-11 bcrypt hash for a "
-        "password of 72 bytes or more. bcrypt read only its first 72 bytes, so the stored hash "
-        "cannot be upgraded from it: set a new password (PUT /auth/password). After a "
-        "transition window such a login is refused.",
+        deprecated=True,
+        description="Deprecated, always false. It reported a login accepted by a pre-2026-11 "
+        "bcrypt hash for a password of 72 bytes or more; bcrypt hashes are no longer verified, "
+        "so that case no longer exists. Kept so existing clients do not break.",
     )
     # The signed-in account's stable id, as in `UserInfo.account_id`: the SPA binds its browser
     # namespace at login, so a failed `GET /auth/me` leaves no unbound window (brief 0075).

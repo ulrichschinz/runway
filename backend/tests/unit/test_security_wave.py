@@ -93,7 +93,7 @@ class TestCorsIsNoLongerAWildcard:
 
 
 class TestLoginIsRateLimited:
-    """SEC-8. bcrypt is a cost ceiling, not a control: it slows a brute force without ever
+    """SEC-8. A slow hash is a cost ceiling, not a control: it slows a brute force without ever
     stopping one."""
 
     def _fail_login(self, client, username="victim", password=WRONG_PASSWORD):
