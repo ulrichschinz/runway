@@ -19,6 +19,11 @@ Multi-user, mobile-friendly, dark mode. Built by [Agentic Reach](https://agentic
 - **Agent-ready** — REST API + MCP server for LLM and automation integration
 - Swipe gestures, search/filter, dark mode, per-user data isolation
 
+**Still to be built:** planned features, known bugs and pending technical work are tracked as
+[GitHub issues](https://github.com/ulrichschinz/runway/issues) (`gh issue list`; label
+`enhancement` for features, `bug` for defects). Asked what is left to develop, check the open
+issues first.
+
 **The new interface is the default** (06-kombination, [ADR 0042](docs/adr/0042-the-new-ui-coexists-behind-a-switch.md)):
 every page opens in it unless the browser chose otherwise. Until the old interface is removed,
 open any page with `?ui=alt` (for example `/next?ui=alt`) to use the old one, and with `?ui=neu`
