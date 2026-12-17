@@ -8,3 +8,7 @@ pytest==9.1.1
 pytest-cov==7.1.0
 coverage==7.15.3
 httpx==0.28.1
+# Runs the unit suite on every core (`-n auto`, tools/checks/py-test-unit.sh): 38 s → 10 s on a laptop,
+# about 120 s → 40 s on CI, so `check` stays inside its 180 s budget (issue #112). 3.8.0 (2025-07-01)
+# rather than 3.9.0, which was six days old on 2026-12-17.
+pytest-xdist==3.8.0
