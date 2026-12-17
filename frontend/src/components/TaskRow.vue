@@ -69,14 +69,14 @@
       <div class="flex-1 min-w-0">
         <p class="text-sm font-medium text-gray-900 dark:text-white truncate" :class="isDone ? 'line-through' : ''">{{ task.description }}</p>
         <div class="flex flex-wrap gap-1 mt-1">
-          <span v-if="task.project" class="text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded">{{ task.project }}</span>
+          <span v-if="task.project" class="text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded-sm">{{ task.project }}</span>
           <span
             v-for="tag in task.tags"
             :key="tag"
             :class="tagClass(tag)"
-            class="text-xs px-1.5 py-0.5 rounded"
+            class="text-xs px-1.5 py-0.5 rounded-sm"
           >+{{ tag }}</span>
-          <span v-if="task.recur" class="text-xs bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 rounded" title="Recurring">↻ {{ task.recur }}</span>
+          <span v-if="task.recur" class="text-xs bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 rounded-sm" title="Recurring">↻ {{ task.recur }}</span>
         </div>
         <p v-if="task.due" :class="dueClass" class="text-xs mt-1">Due {{ formatDate(task.due) }}</p>
       </div>

@@ -49,7 +49,7 @@ markers = [
 ]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.13"
 files = ["app"]
 # Third-party stubs are not installed; this repository does not gain from vendoring them.
 ignore_missing_imports = true

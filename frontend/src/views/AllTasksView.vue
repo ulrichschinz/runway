@@ -14,10 +14,10 @@
               class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
               title="Erledigte Tasks anzeigen/ausblenden"
             >{{ showDone ? '✓ Done' : 'Done' }}</button>
-            <button @click="newTask" class="w-9 h-9 flex items-center justify-center rounded-full bg-indigo-600 text-white text-xl shadow-sm">+</button>
+            <button @click="newTask" class="w-9 h-9 flex items-center justify-center rounded-full bg-indigo-600 text-white text-xl shadow-xs">+</button>
           </div>
         </div>
-        <input ref="searchInputRef" v-model="searchQuery" type="search" placeholder="Search tasks…" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input ref="searchInputRef" v-model="searchQuery" type="search" placeholder="Search tasks…" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
       </header>
       <div class="flex-1 overflow-y-auto">
         <TaskList :tasks="filteredTasks" :loading="store.loading" @open="openTask" @complete="onComplete" @delete="onDelete" @toggle-active="onToggleActive" />

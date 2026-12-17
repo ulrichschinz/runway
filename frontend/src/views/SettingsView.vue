@@ -20,12 +20,12 @@
               <div>
                 <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Full name</label>
                 <input v-model="profileForm.full_name" type="text" placeholder="Your name"
-                  class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div>
                 <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Email address</label>
                 <input v-model="profileForm.email" type="email" placeholder="you@example.com"
-                  class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
               </div>
             </div>
             <div class="flex items-center gap-3">
@@ -53,17 +53,17 @@
           <div>
             <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Current password</label>
             <input v-model="pwForm.current" type="password"
-              class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">New password</label>
             <input v-model="pwForm.next" type="password"
-              class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Confirm new password</label>
             <input v-model="pwForm.confirm" type="password"
-              class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div class="flex items-center gap-3 pt-1">
             <button @click="changePassword"
@@ -80,7 +80,7 @@
       <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-6">
         <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">API Key</h3>
         <p class="text-sm text-gray-400 dark:text-gray-500 mb-4">
-          Use this key to authenticate via <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded text-xs">X-Api-Key</code> header or with the MCP server — no login required.
+          Use this key to authenticate via <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded-sm text-xs">X-Api-Key</code> header or with the MCP server — no login required.
         </p>
 
         <div v-if="apiKey" class="space-y-3">
@@ -129,7 +129,7 @@
             </p>
             <div class="relative">
               <pre class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-lg p-3 pr-10 text-xs font-mono text-gray-700 dark:text-gray-200 overflow-x-auto whitespace-pre">{{ stepText(step) }}</pre>
-              <button @click="copy(step.text, step.id)" class="absolute top-2 right-2 p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-900 rounded" title="Copy">
+              <button @click="copy(step.text, step.id)" class="absolute top-2 right-2 p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-900 rounded-sm" title="Copy">
                 <svg v-if="copiedKey !== step.id" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                 <svg v-else class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
               </button>
@@ -138,7 +138,7 @@
               The key is hidden above; copying takes the real one. Reveal it with the eye in the API Key card.
             </p>
             <p v-if="step.id === 'skill'" class="text-xs text-gray-400 dark:text-gray-500 mt-1">
-              Or, for any other client that can send a fixed <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">X-Api-Key</code> header:
+              Or, for any other client that can send a fixed <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded-sm">X-Api-Key</code> header:
               <a :href="skillZip" download class="text-indigo-600 dark:text-indigo-400 hover:underline">download the skill (.zip)</a> —
               the copy that matches the version this server speaks. The skill is useless without the Runway
               MCP server connected in the same client.
@@ -149,15 +149,15 @@
         <div class="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700 space-y-2 text-xs text-gray-400 dark:text-gray-500">
           <p>
             Permissions and the optional profile: section 2 and 5 of
-            <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">references/setup.md</code> in the skill.
+            <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded-sm">references/setup.md</code> in the skill.
           </p>
           <p>
             Tell a repository which project it is — one line in its CLAUDE.md or AGENTS.md:
-            <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">{{ projectLine }}</code>
+            <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded-sm">{{ projectLine }}</code>
           </p>
           <p>
             Later, to update the skill:
-            <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded">{{ pluginUpdate }}</code>
+            <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded-sm">{{ pluginUpdate }}</code>
           </p>
         </div>
       </div>
@@ -167,7 +167,7 @@
         <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">MCP Server</h3>
         <p class="text-sm text-gray-400 dark:text-gray-500 mb-4">
           Connect any MCP-compatible client to Runway over Streamable HTTP, at
-          <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded text-xs">{{ mcpEndpoint }}</code>.
+          <code class="bg-gray-100 dark:bg-gray-700 px-1 rounded-sm text-xs">{{ mcpEndpoint }}</code>.
         </p>
 
         <div class="flex gap-1 mb-3 border-b border-gray-100 dark:border-gray-700">
@@ -183,7 +183,7 @@
 
         <div class="relative">
           <pre class="bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-lg p-4 text-xs font-mono text-gray-700 dark:text-gray-200 overflow-x-auto whitespace-pre">{{ snippets[activeTab] }}</pre>
-          <button @click="copySnippet" class="absolute top-2 right-2 p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-900 rounded" title="Copy">
+          <button @click="copySnippet" class="absolute top-2 right-2 p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-900 rounded-sm" title="Copy">
             <svg v-if="!snippetCopied" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
             <svg v-else class="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
           </button>
@@ -203,9 +203,9 @@
             </div>
             <button @click="toggleRegistration"
               :class="adminSettings.allow_registration ? 'bg-indigo-600' : 'bg-gray-200 dark:bg-gray-700'"
-              class="relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+              class="relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
               <span :class="adminSettings.allow_registration ? 'translate-x-5' : 'translate-x-0'"
-                class="inline-block h-6 w-6 transform rounded-full bg-white shadow transition-transform" />
+                class="inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform" />
             </button>
           </div>
           <p v-if="adminSaved" class="text-xs text-green-500 mt-3">Settings saved.</p>

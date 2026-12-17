@@ -53,7 +53,7 @@ const shift = computed(() => (swipe.offset.value ? { transform: `translateX(${sw
       <ErrorRow v-if="failed" @retry="$emit('retry', task.opId)" />
     </div>
     <span class="meta">
-      <span v-for="(m, i) in meta" :key="i" class="m" :class="[m.tone, { blank: !m.text }]"><span v-if="m.ring" class="ring-mark" aria-hidden="true" />{{ m.text }}</span>
+      <span v-for="(m, i) in meta" :key="i" class="m" :class="[m.tone, { blank: !m.text }]"><span v-if="m.ring-3" class="ring-mark" aria-hidden="true" />{{ m.text }}</span>
     </span>
   </div>
 </template>

@@ -15,7 +15,7 @@ argon2-cffi==25.1.0
 # The native binding, pinned in the intent rather than left to the resolver: the newest release
 # (26.2.0) was 11 days old on 2026-11-24, and a password-hashing C extension is the last place to
 # take a release nobody has had time to look at. 25.1.0 (2025-07-30) ships abi3 manylinux_2_28
-# wheels for amd64 and arm64, which python:3.12-slim (glibc 2.36) installs without a compiler.
+# wheels for amd64 and arm64, which python:3.13-slim (glibc 2.41) installs without a compiler.
 argon2-cffi-bindings==25.1.0
 
 # Only to VERIFY the bcrypt hashes passlib wrote before brief 0067 (SHIM-SEC-009), and to write
@@ -44,4 +44,4 @@ fastapi-mcp==0.4.0
 # The upper bound survives for its original reason: mcp 2.0.0 changed Server.__init__ and
 # makes `import app.main` raise TypeError, so a fresh build produces an image whose backend
 # cannot start. Pinned until fastapi-mcp supports mcp 2.x. See ADR 0004.
-mcp==1.29.0
+mcp==1.30.0

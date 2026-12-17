@@ -44,7 +44,7 @@
             <textarea
               v-model="form.purpose"
               rows="4"
-              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none"
               placeholder="z.B. Ich möchte unsere Webseite modernisieren, damit Kunden uns leichter finden…"
             />
           </div>
@@ -53,7 +53,7 @@
             <textarea
               v-model="form.principles"
               rows="3"
-              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none"
               placeholder="z.B. Budget max. 2000 €. Kein Outsourcing. Qualität geht vor Tempo."
             />
           </div>
@@ -69,7 +69,7 @@
             <textarea
               v-model="form.vision"
               rows="7"
-              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none"
               placeholder="z.B. Die neue Webseite ist live. Kunden finden in 3 Klicks, was sie brauchen. Das Team ist stolz auf das Ergebnis. Die Absprungrate ist unter 40 %."
             />
           </div>
@@ -84,7 +84,7 @@
             <input
               v-model="newIdea"
               @keydown.enter.prevent="addIdea"
-              class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
               placeholder="Neue Idee + Enter"
             />
             <button @click="addIdea" class="px-3 py-2 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg text-sm font-medium">Hinzu</button>
@@ -111,7 +111,7 @@
             <input
               v-model="newOrganized"
               @keydown.enter.prevent="addOrganized"
-              class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
               placeholder="Punkt hinzufügen + Enter"
             />
             <button @click="addOrganized" class="px-3 py-2 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg text-sm font-medium">Hinzu</button>
