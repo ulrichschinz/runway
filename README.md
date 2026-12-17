@@ -217,14 +217,12 @@ old token gets `401`. API keys are not affected by a password change — revoke 
 `DELETE /api/auth/apikeys/{key_id}` (or in the settings page) if they may be compromised.
 
 **Passwords** are hashed with Argon2id and limited in **UTF-8 bytes**: a password being set
-(`POST /api/auth/register`, `PUT /api/auth/password`) is 8 to 1024 bytes and may not equal the
-current one in its first 72 bytes when that one is a bcrypt-era long password; one being typed to
+(`POST /api/auth/register`, `PUT /api/auth/password`) is 8 to 1024 bytes; one being typed to
 log in or as the current password at most 4096 (the bound the previous version had). A password outside the rule is refused with `422` before any work is
 done; a request body over 16 KiB on `/api/auth/*` (1 MiB elsewhere) with `413`. A login keeps no
-minimum, so an older short password still works. Passwords set before 2026-11 were hashed with
-bcrypt, which read only their first 72 bytes; a login with such a password of 72 bytes or more
-answers `"password_change_required": true` beside the token — set a new password then, because
-after a transition window that login is refused. Every failed login is the same
+minimum, so an older short password still works. The login response's
+`"password_change_required"` is **deprecated and always `false`**: it flagged a bcrypt-era password
+of 72 bytes or more, and bcrypt hashes are no longer verified (since 2026-12). Every failed login is the same
 `401 Invalid credentials`, whether or not the account exists.
 
 **Field limits.** Every text field a request carries has a maximum length, stated as `maxLength` /

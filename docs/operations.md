@@ -1246,87 +1246,72 @@ handshake (ADR 0045, deferred).
 changed, so rolling back and forward is free. It also reopens REV-005 (a `..` path argument reaching
 REST-only routes) for as long as it runs.
 
-## Password hashing: Argon2id and the bcrypt migration
+## Password hashing: Argon2id
 
-Since brief 0067 (finding SEC-006, ADR 0044 Decision 5) new passwords are hashed with Argon2id; the
-bcrypt hashes passlib wrote before are still verified (`SHIM-SEC-009`) and replaced on login. Nothing in
-this section needs a setting or a deploy: every step is dated from the image's first boot.
+Passwords are hashed with Argon2id (finding SEC-006, ADR 0044 Decision 5, brief 0067). The bcrypt
+hashes passlib wrote before were migrated to Argon2id on login; brief 0079 removed bcrypt once none
+was left in production (2026-12-17). A `$2…` hash in `users` — from an old backup restored into
+place, or a row written by hand — **no longer verifies**: that login is an ordinary `401` (an
+`auth.login.failed` row, no detail) at the same cost as any other, and the account needs the
+operator reset below.
 
-**When the timeline started** (UTC epoch seconds):
+The rule: a new password is 8–1024 bytes in UTF-8 with no NUL; a typed one (login, current password)
+at most 4096 bytes. Bodies are limited to 16 KiB on `/auth/*` and 1 MiB elsewhere. Every login does
+exactly one Argon2id verification — against a dummy for an unknown account — so an unknown account
+costs what a known one does.
+
+**Which schemes are stored** (counts only, no hashes in the output; `$arg` is Argon2id, anything else
+cannot log in):
 
 ```sh
-sqlite3 users.db "SELECT value FROM site_settings WHERE key = 'password_kdf_expand_at';"
+sqlite3 users.db "SELECT substr(hashed_password, 1, 4) AS scheme, COUNT(*) FROM users GROUP BY scheme;"
 ```
 
-| From | What happens |
-|---|---|
-| first boot | Policy (a new password 8–1024 bytes, no NUL; a typed one at most 4096, the previous image's bound), body limits (16 KiB on `/auth/*`, 1 MiB elsewhere) and uniform login work apply. **New and changed passwords are still bcrypt** — the soak — and so must be **shorter than 72 bytes** until Switch 1 (422 otherwise): bcrypt would store a longer one truncated, and any password with the same first 72 bytes would log in to it. |
-| + 7 days | **Switch 1.** New and changed passwords are Argon2id; an exact bcrypt login is rehashed (`auth.password.rehashed` in the audit log). |
-| + 67 days | **Switch 2.** A bcrypt login with a password of 72 bytes or more is refused; those accounts need the reset below. |
+`site_settings` may still hold a `password_kdf_expand_at` row from brief 0067's timeline. Nothing
+reads it since brief 0079; leave it — an image before 0079, if rolled back to, reads it and stays past
+its 7-day bcrypt soak instead of starting a new one.
 
-**Before Switch 1, measure on this host** — the parameters were measured on a development machine, not here.
-Two budgets: **250 ms and 64 MiB per Argon2id verification**, and **500 ms per login** — until the contract
-step every login also runs a bcrypt check at cost 12 (against the stored hash or a dummy, so that an
-unknown account costs the same), and that part is about twice the Argon2id one:
+**Measure on this host** — the parameters were measured on a development machine, not here. The budget
+is **250 ms and 64 MiB per Argon2id verification**, and since brief 0079 a login is exactly one of them:
 
 ```sh
 docker compose exec backend python -m app.auth
 ```
 
-It prints the median of each part and of a whole failed login, and `within budget` or `OVER BUDGET`. If
-either is over, lower `ARGON2_TIME_COST` in `backend/app/auth.py` (never the memory below 19 MiB or the time
-below 2 — the OWASP floor, held by a test) and deploy. The bcrypt cost cannot be lowered: it is fixed by the
-hashes already stored.
+It prints the median of one verification and of a whole failed login, and `within budget` or
+`OVER BUDGET`. If over, lower `ARGON2_TIME_COST` in `backend/app/auth.py` (never the memory below
+19 MiB or the time below 2 — the OWASP floor, held by a test) and deploy.
 
-**Change the Argon2id parameters only before Switch 1**, while no Argon2id hash exists yet. After it, an
-account whose hash is still at the old parameters is measurably slower (or faster) to refuse than an
-unknown account, until it logs in once and is rehashed — a timing oracle for "this account exists and has
-not logged in since". If a later change is unavoidable, record it as a residual in the brief of that change
-and the threat model until no hash at the old parameters is left (`SELECT COUNT(*) FROM users WHERE
-hashed_password LIKE '$argon2id$v=19$m=65536,t=3,p=1$%'` counts the current ones), or reset those accounts.
+**Changing the Argon2id parameters** makes every account whose hash is still at the old parameters
+measurably slower (or faster) to refuse than an unknown account, until it logs in once and is rehashed
+(`auth.password.rehashed` in the audit log) — a timing oracle for "this account exists and has not
+logged in since". Record such a change as a residual in its brief and the threat model until no hash at
+the old parameters is left (`SELECT COUNT(*) FROM users WHERE hashed_password LIKE
+'$argon2id$v=19$m=65536,t=3,p=1$%'` counts the current ones), or reset those accounts.
 
-**How far the migration is** (counts only, no hashes in the output):
-
-```sh
-sqlite3 users.db "SELECT substr(hashed_password, 1, 4) AS scheme, COUNT(*) FROM users GROUP BY scheme;"
-sqlite3 data/audit.db "SELECT COUNT(*) FROM audit_events WHERE event = 'auth.password.rehashed';"
-```
-
-`$arg` is Argon2id, `$2b$` is bcrypt. **Who must change a long password** — every login accepted through a
-bcrypt hash for 72 bytes or more, before Switch 2 (passwords of up to 4096 bytes reach this path; a
-longer one was refused by the previous image too); tell them, the app already does. Their new password
-must differ from the old one in its first 72 bytes — the server refuses it otherwise:
-
-```sh
-sqlite3 data/audit.db "SELECT DISTINCT actor FROM audit_events WHERE event = 'auth.login.succeeded' AND detail LIKE 'bcrypt-era password%';"
-```
-
-**Operator reset** — the recovery path for an account refused after Switch 2 (an `auth.login.failed` row
-whose detail starts `bcrypt-era password`), and for any account still on bcrypt at the contract step.
-Confirm the person out of band first. It reads a temporary password twice at a terminal prompt — never on
-the command line, so it reaches no shell history — applies the same rule as a password change, and ends
-every session of the account (`auth.password.changed`, actor `operator`, in the audit log):
+**Operator reset** — the recovery path for an account whose owner cannot log in: a forgotten password,
+or a stored hash that is not Argon2id. Confirm the person out of band first. It reads a temporary
+password twice at a terminal prompt — never on the command line, so it reaches no shell history —
+applies the same rule as a password change, stores it as Argon2id, and ends every session of the
+account (`auth.password.changed`, actor `operator`, in the audit log):
 
 ```sh
 docker compose exec -it backend python -m app.services.password_reset alice
 ```
 
 Exit code 0 is done; 1 means no such account; 2 means the two entries differed or the password broke the
-rule (nothing changed). During the soak the temporary password is stored as bcrypt, so it must be shorter
-than 72 bytes then, and the previous image can still verify it.
+rule (nothing changed).
 
 Hand the temporary password over out of band and ask the person to change it in Einstellungen at once. The
 API key is untouched; rotate it as well if the account may be compromised.
 
-**Rollback.** Within the 7-day soak the previous image verifies every hash this one wrote. **After Switch 1
-it cannot verify an Argon2id hash**: passlib raises on an unknown hash, so those accounts get `500` at login
-on the previous image while bcrypt accounts keep working. Roll forward to this image or later — the
-rollback target after Switch 1 is this image's `:<commit-sha>`, not the one before it — or reset the
-affected accounts as above if a roll forward is impossible.
+**Rollback.** Any image since brief 0067's Switch 1 (2026-12-03 in production) verifies Argon2id, so
+rolling back across brief 0079 is safe: the image before it verifies every hash this one writes. An image
+from before brief 0067 cannot (passlib raises on an Argon2id hash: `500` at login) — never roll back that
+far.
 
 **After a deploy**, with a **synthetic** account: register it with a password of 8 bytes or more; a
-7-byte one must get `422`; a 20 KB login body must get `413`; after Switch 1 its stored hash starts
-`$argon2id$`.
+7-byte one must get `422`; a 20 KB login body must get `413`; its stored hash starts `$argon2id$`.
 
 ## Upgrading Taskwarrior
 

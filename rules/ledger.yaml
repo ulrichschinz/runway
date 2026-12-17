@@ -1277,16 +1277,13 @@ residual_risks:
   - id: RISK-DEP-003
     statement: >
       Narrowed on 2026-11-24 by brief 0067, whose password-hashing migration was this risk's
-      re-open trigger. passlib (unmaintained since 2020-10-08) is gone: new passwords are hashed
-      with Argon2id by argon2-cffi, and the bcrypt hashes passlib wrote are verified by the bcrypt
-      package directly, against vectors passlib itself produced (test_password_kdf.py). What
-      remains: bcrypt 4.0.1 stays pinned, now only to verify those legacy hashes until the
-      contract step of SHIM-SEC-009 removes it. The pin is no longer load-bearing — app/auth.py
-      truncates to 72 bytes itself, so bcrypt 5's refusal of longer input would not break a
-      login — but moving it is a change of its own. argon2-cffi-bindings is a native extension
-      pinned in the intent file to a release older than two weeks.
+      re-open trigger, and again on 2026-12-17 by brief 0079, its contract step. passlib
+      (unmaintained since 2020-10-08) is gone, and so is bcrypt: every stored hash was migrated
+      to Argon2id on login and the package left the intent and both locks. What remains:
+      argon2-cffi-bindings, the one password-hashing dependency, is a native extension pinned in
+      the intent file to a release older than two weeks, so a fix in it is a deliberate move.
     owner: maintainer
-    re_open_trigger: "a bcrypt or argon2-cffi advisory is published, the bcrypt pin blocks a fix, or SHIM-SEC-009's contract step removes bcrypt"
+    re_open_trigger: "an argon2-cffi or argon2-cffi-bindings advisory is published, or the bindings pin blocks a fix"
     decision_record: docs/adr/0021-supply-chain-pinning.md
 
   - id: RISK-DEP-002
@@ -1415,11 +1412,12 @@ residual_risks:
 
   - id: RISK-TEST-003
     statement: >
-      The suite runs Argon2id at reduced parameters (t=1, 8 KiB) and bcrypt at cost 4 so the
-      gate stays inside its runtime budget (backend/tests/conftest.py, marked test-only). Since
-      brief 0067 exactly one test hashes and verifies at the production Argon2id parameters,
-      so they are proven valid and consistent with the constants — but no test measures their
-      latency or memory on the deploy host, and the cost-12 bcrypt dummy runs in production only.
+      The suite runs Argon2id at reduced parameters (t=1, 8 KiB) so the gate stays inside its
+      runtime budget (backend/tests/conftest.py, marked test-only). Since brief 0067 exactly one
+      test hashes and verifies at the production Argon2id parameters, so they are proven valid
+      and consistent with the constants — but no test measures their latency or memory on the
+      deploy host. (Until brief 0079 a cost-12 bcrypt dummy also ran in production only; it is
+      gone.)
       The latency budget (250 ms, 64 MiB) rests on the operator's measurement with
       `python -m app.auth` on that host.
     owner: maintainer

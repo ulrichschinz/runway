@@ -29,8 +29,8 @@ describe('passwordProblem', () => {
     expect(passwordProblem('ä'.repeat(513), { isNew: true })).toBe('pw.tooLong')
   })
 
-  // Brief 0067, R7: the previous image accepted up to 4096 bytes at login (bcrypt read 72), so a
-  // password typed to log in or as the current one may be that long; one being set may not.
+  // Brief 0067, R7: the image before it accepted up to 4096 bytes at login, so a password typed to
+  // log in or as the current one may be that long; one being set may not.
   it('a password being given (login, current) may be up to 4096 bytes', () => {
     expect(PASSWORD_GIVEN_MAX_BYTES).toBe(4096)
     expect(passwordProblem('a'.repeat(1025), { isNew: false })).toBeNull()
@@ -45,7 +45,8 @@ describe('passwordProblem', () => {
 })
 
 describe('landingAfterLogin', () => {
-  it('sends a bcrypt-era long password to Einstellungen, whatever next said', () => {
+  // The server always says false since brief 0079; the branch stays until the field is removed.
+  it('honours password_change_required while the field exists, whatever next said', () => {
     expect(landingAfterLogin({ password_change_required: true }, '/next?task=1')).toBe('/settings?password=change')
   })
 

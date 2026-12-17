@@ -164,11 +164,11 @@ MIGRATIONS = (
 # if it expires within one JWT lifetime of this moment (SHIM-SEC-008, ADR 0044). Written once.
 AUTH_VERSION_EXPAND_KEY = "auth_version_expand_at"
 
-# The moment (UTC epoch seconds) this image first booted on this database, for the password-hash
-# timeline of ADR 0044 Decision 5 (`auth.kdf_phase`): bcrypt writes for KDF_SOAK, then Argon2id;
-# the ambiguous >=72-byte bcrypt login accepted until KDF_SOAK + LONG_BCRYPT_WINDOW. Written
-# once (SEC-006, brief 0067). Missing means Argon2id and no ambiguous login: fail closed.
-KDF_EXPAND_KEY = "password_kdf_expand_at"
+# `site_settings.password_kdf_expand_at`, written by the images of brief 0067 to anchor the bcrypt
+# -> Argon2id timeline, is no longer written or read (brief 0079, the contract step). An existing
+# row is left in place on purpose: an image before brief 0079, if rolled back to, reads it and
+# stays past its soak, writing Argon2id; deleting it would make that image write a new row and
+# restart a 7-day soak of bcrypt writes, which this image refuses to verify.
 
 # The migration's protocol (SEC-001, M1.2): one row per decision the operator CLI took about
 # one account. Ids, a path relative to DATA_ROOT, counts and a manifest digest — never a task's
@@ -823,18 +823,9 @@ async def get_auth_version_expand_at(db) -> int | None:
         return None
 
 
-async def get_password_kdf_expand_at(db) -> int | None:
-    """When this image first booted here, for `auth.kdf_phase`; None fails closed."""
-    async with db.execute("SELECT value FROM site_settings WHERE key=?", (KDF_EXPAND_KEY,)) as cur:
-        row = await cur.fetchone()
-    try:
-        return int(row[0]) if row else None
-    except (TypeError, ValueError):
-        return None
-
-
 async def rehash_password(db, username: str, expected_hash: str, new_hash: str) -> bool:
-    """Replace a hash with a stronger hash OF THE SAME PASSWORD (rehash-on-login, SEC-006).
+    """Replace a hash with one OF THE SAME PASSWORD at the current Argon2id parameters
+    (rehash-on-login, SEC-006).
 
     Unlike `replace_password` the version is untouched: the password did not change, so no
     session ends. A compare-and-swap on the hash that was verified: if a password change (or
@@ -1427,11 +1418,6 @@ async def init_db() -> str:
         await db.execute(
             "INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)",
             (AUTH_VERSION_EXPAND_KEY, str(int(time.time()))),
-        )
-        # SEC-006: the start of the password-hash timeline, once and never moved.
-        await db.execute(
-            "INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, ?)",
-            (KDF_EXPAND_KEY, str(int(time.time()))),
         )
         await db.execute(CREATE_REVIEWS)
         await db.execute(CREATE_PROJECT_STATUS)
