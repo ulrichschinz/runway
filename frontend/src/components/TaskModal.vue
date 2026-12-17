@@ -48,7 +48,7 @@
             ref="descriptionRef"
             v-model="form.description"
             rows="2"
-            class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+            class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none"
             placeholder="What needs to be done?"
           />
         </div>
@@ -59,7 +59,7 @@
           <input
             v-model="form.project"
             list="project-list"
-            class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
             placeholder="e.g. Home, Work"
           />
           <datalist id="project-list">
@@ -107,7 +107,7 @@
             <input
               v-model="customTag"
               @keydown.enter.prevent="addCustomTag"
-              class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
               placeholder="@kontext oder tag + Enter"
             />
             <button @click="addCustomTag" class="px-3 py-2 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg text-sm font-medium">Add</button>
@@ -139,19 +139,19 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Due</label>
-              <input type="date" v-model="form.due" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="date" v-model="form.due" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Scheduled</label>
-              <input type="date" v-model="form.scheduled" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="date" v-model="form.scheduled" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Wait until</label>
-              <input type="date" v-model="form.wait" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="date" v-model="form.wait" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Expires</label>
-              <input type="date" v-model="form.until" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="date" v-model="form.until" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
 
@@ -169,7 +169,7 @@
             </div>
             <input
               v-model="form.recur"
-              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
               placeholder="or type: daily, weekly, 2weeks…"
             />
           </div>
@@ -187,7 +187,7 @@
                 :key="t.uuid"
                 class="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700"
               >
-                <input type="checkbox" :value="t.uuid" v-model="form.depends" class="rounded text-indigo-600" />
+                <input type="checkbox" :value="t.uuid" v-model="form.depends" class="rounded-sm text-indigo-600" />
                 <span class="text-xs text-gray-800 dark:text-gray-200 truncate">{{ t.description }}</span>
                 <span v-if="t.project" class="text-xs text-gray-400 dark:text-gray-500 ml-auto shrink-0">{{ t.project }}</span>
               </label>
@@ -198,7 +198,7 @@
           <div v-if="isEdit">
             <label class="block text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Notes / Annotations</label>
             <ul class="text-sm text-gray-700 dark:text-gray-300 space-y-1 mb-2">
-              <li v-for="a in form.annotations" :key="a.entry" class="bg-gray-50 dark:bg-gray-700 rounded px-2 py-1">
+              <li v-for="a in form.annotations" :key="a.entry" class="bg-gray-50 dark:bg-gray-700 rounded-sm px-2 py-1">
                 <span class="text-gray-400 dark:text-gray-500 text-xs mr-2">{{ a.entry?.slice(0,10) }}</span>{{ a.description }}
               </li>
             </ul>
@@ -206,7 +206,7 @@
               <input
                 v-model="newAnnotation"
                 @keydown.enter.prevent="addAnnotation"
-                class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                class="flex-1 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
                 placeholder="Add note + Enter"
               />
               <button @click="addAnnotation" class="px-3 py-2 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 rounded-lg text-sm font-medium">Add</button>

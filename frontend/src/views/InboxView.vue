@@ -7,9 +7,9 @@
             <h2 class="text-lg font-bold text-gray-900 dark:text-white">Inbox</h2>
             <p class="text-xs text-gray-400 dark:text-gray-500">Uncategorised tasks to process</p>
           </div>
-          <button @click="newTask" class="w-9 h-9 flex items-center justify-center rounded-full bg-indigo-600 text-white text-xl shadow-sm">+</button>
+          <button @click="newTask" class="w-9 h-9 flex items-center justify-center rounded-full bg-indigo-600 text-white text-xl shadow-xs">+</button>
         </div>
-        <input ref="searchInputRef" v-model="searchQuery" type="search" placeholder="Search tasks…" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input ref="searchInputRef" v-model="searchQuery" type="search" placeholder="Search tasks…" class="w-full border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-hidden focus:ring-2 focus:ring-indigo-500" />
       </header>
       <div class="flex-1 overflow-y-auto">
         <TaskList :tasks="filteredTasks" :loading="store.loading" @open="openTask" @complete="onComplete" @delete="onDelete" @toggle-active="onToggleActive" />
