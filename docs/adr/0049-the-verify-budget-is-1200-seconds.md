@@ -1,7 +1,7 @@
 # ADR 0049 — The verify budget is 1200 seconds
 
 - **Date:** 2026-11-26
-- **Status:** Accepted
+- **Status:** Superseded on 2026-12-17 by [ADR 0052](0052-the-verify-budget-comes-down-to-900-seconds.md)
 - **Scope:** `tools/checks/budgets.conf` (`verify`), `RULE-GATE-001`
 - **Decided by:** the maintainer, on 2026-11-26, during the deploy of the security remediation
 
