@@ -34,7 +34,7 @@ that chose the old interface earlier keeps it until it asks for `?ui=neu`.
 
 | Layer | Technology |
 |---|---|
-| Backend | Python 3.12 · FastAPI · aiosqlite |
+| Backend | Python 3.13 · FastAPI · aiosqlite |
 | Frontend | Vue 3 · Vite · Tailwind CSS · Pinia |
 | Task engine | Taskwarrior 3.x (TaskChampion / SQLite) |
 | Auth | JWT · Argon2id · per-user API keys |

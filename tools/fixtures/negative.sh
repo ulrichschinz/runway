@@ -151,7 +151,7 @@ printf '\n### `make teleport`\nNot a real command.\n' >>"$SANDBOX/docs/task-inte
 expect_red "TI-001/ghost" "tools/checks/task-interface.sh" "RULE-TI-001"
 
 # --- RULE-TI-002 — declared runtime version disagrees with the Dockerfile ----
-sed 's/PYTHON_VERSION=3.12/PYTHON_VERSION=3.13/' "$SANDBOX/tools/versions.env" \
+sed 's/PYTHON_VERSION=3.13/PYTHON_VERSION=3.14/' "$SANDBOX/tools/versions.env" \
 	>"$SANDBOX/tools/versions.env.new"
 mv "$SANDBOX/tools/versions.env.new" "$SANDBOX/tools/versions.env"
 expect_red "TI-002" "tools/checks/toolchain-pinning.sh" "RULE-TI-002"
@@ -560,7 +560,7 @@ import sys
 
 p = pathlib.Path(sys.argv[1])
 t = p.read_text()
-t2 = re.sub(r"^FROM python:3\.12-slim@sha256:[0-9a-f]+", "FROM python:3.12-slim", t, count=1, flags=re.M)
+t2 = re.sub(r"^FROM python:3\.13-slim@sha256:[0-9a-f]+", "FROM python:3.13-slim", t, count=1, flags=re.M)
 assert t2 != t, "digest-pinned python base not found"
 p.write_text(t2)
 UNPINIMAGE
