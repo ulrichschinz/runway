@@ -131,7 +131,14 @@ test moved to `TestPasswordLimitsInBytes`), the passlib-vector *verification* te
   env vars unchanged.
 - `make lock`: `bcrypt==4.0.1` (and its hashes) removed from `requirements.lock` and
   `requirements-dev.lock`; nothing else moved.
-- `make check` / `make verify`: see the gate lines below.
+- `make check` on `2c1d080`: **GREEN** (53 s of 180 s; unit 1867 passed, frontend 893 passed).
+- `./run verify` on `2c1d080`: **GREEN**, exit code 0 (361 s of 1200 s) — unit 1886 passed, frontend 893
+  passed, 83 fixture arms passed, 0 failed; 50 of 53 executable rules proven able to fail (unchanged — no
+  rule added); live branch protection matched `ops/github/ruleset.json`. **`py-test-container` was
+  skipped** (arm64, `RISK-TEST-001`) and has to be observed in CI on amd64. Two earlier runs also ended
+  `verify: GREEN`, but the exit code captured through the shell's `make` wrapper read 1; between runs a
+  `./run check` once found the index stale with a clean tree (`RULE-IDX-001`), `make fix` rebuilt it,
+  and the run above is the one whose exit code was read directly.
 
 ## Rollback
 
