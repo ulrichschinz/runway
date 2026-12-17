@@ -19,7 +19,9 @@ COVERAGE_FLOOR=90
 
 # -q is deliberately absent: pytest 9 suppresses the "N passed" summary line under it,
 # and a gate that cannot say how much it ran is a gate nobody trusts.
-if out=$(.venv/bin/pytest tests/unit --no-header --tb=short -p no:warnings \
+# -n auto: one worker per core (pytest-xdist, issue #112). Every test already builds its own
+# databases and stores under tmp_path, so the workers share nothing; coverage is combined.
+if out=$(.venv/bin/pytest tests/unit -n auto --no-header --tb=short -p no:warnings \
 	--cov=app --cov-report=term-missing --cov-fail-under="$COVERAGE_FLOOR" 2>&1); then
 	summary=$(printf '%s\n' "$out" | grep -E '[0-9]+ (passed|failed|skipped)' | tail -1)
 	ok "${summary:-suite passed}"
