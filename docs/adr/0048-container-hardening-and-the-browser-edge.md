@@ -110,6 +110,10 @@ style, no eval, `data:` images only — is **report-only** until a soak in which
 UIs is used with the console open, **by 2027-01-15** (`SHIM-WEB-001`). There is no reporting
 endpoint: the plan forbids a foreign one and none of our own exists.
 
+*Update 2026-12-18 ([brief 0080](../briefs/0080-the-strict-csp-is-enforced.md)):* the strict policy is enforced
+and `SHIM-WEB-001` is removed, after a browser pass over the built image with the policy enforced (every
+view of both UIs, Chrome and WebKit) instead of the manual console soak. `/api/docs` and `/api/redoc` are off.
+
 The strict policy is not a guess. A build test refuses inline script, inline style attributes,
 `eval` and off-origin references in what Vite emits; and one headless-browser pass under the
 **enforced** strict policy, logged in, over every route of both UIs with real Taskwarrior data,

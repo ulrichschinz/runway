@@ -258,25 +258,3 @@ reason = """
 FastAPI's served schema of this public API. The repository is public and README documents the
 surface for third parties; ops/surfaces/openapi.json is the same document, checked in.
 """
-
-[[routes]]
-route = "GET /docs"
-guard = "open"
-reason = """
-FastAPI's interactive documentation of the same public schema. It calls nothing by itself; a
-request made from it carries the caller's own credential like any other client.
-"""
-
-[[routes]]
-route = "GET /docs/oauth2-redirect"
-guard = "open"
-reason = """
-A static helper page of the interactive documentation; it holds and returns no data.
-"""
-
-[[routes]]
-route = "GET /redoc"
-guard = "open"
-reason = """
-The alternative rendering of the same public schema.
-"""

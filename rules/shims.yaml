@@ -137,38 +137,6 @@ shims:
     re_open_trigger: "the expiry passes, or the brief 0076 deploy fails verify-deploy"
     decision_record: docs/adr/0048-container-hardening-and-the-browser-edge.md
 
-  - id: SHIM-WEB-001
-    what: >
-      frontend/nginx.conf sends the strict Content-Security-Policy as
-      `Content-Security-Policy-Report-Only`; the enforced `Content-Security-Policy` carries only
-      frame-ancestors, object-src, base-uri and form-action. tools/checks/edge_headers.py
-      (RULE-OPS-005) accepts the strict policy in the report-only header only while this entry
-      exists.
-    why: >
-      A policy that blocks something the SPA needs breaks the application for every user on the
-      deploy that ships it, and the only proof that every view runs under it is a browser using
-      every view. The build scan (frontend/tests/cspBuild.test.js) and one headless-browser pass
-      (brief 0076) say it should; report-only is how the remaining views get used under it
-      before it can break them (plan M7.4, finding SEC-004).
-    removal: >
-      Its own change: the strict policy moves into `Content-Security-Policy`, the report-only
-      header and this entry go, and RULE-OPS-005 then requires the strict policy enforced. First
-      the maintainer uses every view of both UIs in production with the browser console open
-      for at least 14 days of normal use and sees no "Content-Security-Policy-Report-Only"
-      violation. The same change decides FastAPI's interactive docs, which nginx proxies at
-      /api/docs and /api/redoc: they load Swagger UI / ReDoc from cdn.jsdelivr.net and run an
-      inline script, so they report violations now and break under the enforced policy. Either
-      they are turned off (docs_url/redoc_url=None — a public-surface change, through the
-      migration pattern) or their breakage is accepted in writing; it is not left to happen.
-    evidence: >
-      No violation in the console over the soak on any SPA view, recorded with the date in the
-      removing change's brief; violations on /api/docs and /api/redoc are expected and do not
-      count, but their decision above must be recorded there too. There is no reporting endpoint, deliberately, so the console is the only witness.
-    owner: maintainer
-    approved_on: 2026-11-24
-    expires: 2027-01-15
-    re_open_trigger: "the expiry passes, or a violation is seen in production that the build scan did not predict"
-    decision_record: docs/adr/0048-container-hardening-and-the-browser-edge.md
   - id: SHIM-FE-001
     what: >
       The legacy browser keys `outbox`, `captureDraft`, `role`, `fullName` and `email`, declared

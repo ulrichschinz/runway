@@ -1223,20 +1223,23 @@ p.write_text(t.replace(anchor, anchor + hsts, 1))
 HSTS
 expect_red "OPS-005-hsts" "tools/checks/edge-headers.sh" "RULE-OPS-005"
 
-# --- RULE-OPS-005 — the report-only shim is removed and nothing is enforced ----------
-# Removing SHIM-WEB-001 without moving the strict policy into the enforced header is the
-# contract step done halfway: the gate must then ask for the enforced strict policy.
-python3 - "$SANDBOX/rules/shims.yaml" <<'NOSHIMWEB'
+# --- RULE-OPS-005 — the enforced policy falls back to the subset -----------------------------
+# Since brief 0080 the strict policy is the enforced one and SHIM-WEB-001 is gone. Putting back
+# the pre-0080 enforced header (framing, plugins, base URI, form targets only) must be red: with
+# no shim, the gate requires the strict policy enforced.
+python3 - "$SANDBOX/frontend/nginx.conf" <<'WEAKCSP'
 import pathlib
+import re
 import sys
 
 p = pathlib.Path(sys.argv[1])
 t = p.read_text()
-start = t.index("  - id: SHIM-WEB-001\n")
-end = t.find("\n  - id: ", start + 1)
-p.write_text(t[:start] + (t[end + 1 :] if end >= 0 else ""))
-NOSHIMWEB
-expect_red "OPS-005-shim-gone" "tools/checks/edge-headers.sh" "RULE-OPS-005"
+weak = "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"
+t2, n = re.subn(r'(add_header Content-Security-Policy ")[^"]*(")', r"\g<1>" + weak + r"\g<2>", t, count=1)
+assert n == 1, "the enforced Content-Security-Policy header is not where the fixture expects it"
+p.write_text(t2)
+WEAKCSP
+expect_red "OPS-005-weak-enforced" "tools/checks/edge-headers.sh" "RULE-OPS-005"
 
 # --- RULE-GOV-002 — the decay review silently stopped happening -------------
 #
