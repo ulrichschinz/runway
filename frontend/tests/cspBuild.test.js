@@ -9,8 +9,8 @@
 // does not). So this builds the app and reads the output.
 //
 // What this does not prove: that a browser runs every view without a violation. The brief records
-// the one-off headless-browser pass under the enforced policy; the policy itself stays
-// report-only until SHIM-WEB-001's soak ends.
+// the browser passes under the enforced policy (briefs 0076 and 0080); the policy has been
+// enforced since brief 0080.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

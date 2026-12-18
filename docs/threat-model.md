@@ -87,8 +87,8 @@ filesystem without working locks would void it (not a supported deployment).
 **Enforced**
 - `RULE-SEC-001` — every route the booted application serves declares its guard in
   [`rules/route-guards.toml`](../rules/route-guards.toml), the declaration must match the guard the
-  route's resolved dependency tree enforces, and an `open` route must carry a reason. Fifty routes:
-  thirty-three `user`, four `admin`, thirteen `open` (brief 0073).
+  route's resolved dependency tree enforces, and an `open` route must carry a reason. Forty-seven routes:
+  thirty-three `user`, four `admin`, ten `open` (brief 0073; three docs routes removed by brief 0080).
 - `RULE-GOV-001` — the live branch protection matches [`ops/github/ruleset.json`](../ops/github/ruleset.json),
   so the rule that an unverified commit cannot reach `main` is itself checked-in state.
 - `RULE-TEST-001` and `RULE-TEST-002` — the bootstrap branches, the last-admin refusal and the
@@ -501,8 +501,8 @@ non-secret choice between the old and the new UI, removed again with the switch 
 A JWT in `localStorage` is readable by any script running on the origin; the compensating position is
 that the app serves no third-party script and CORS is closed —
 and, since 2026-11-24, that the edge sends a same-origin Content-Security-Policy:
-framing, plugins and `<base>` enforced, the strict script/style/connect policy still report-only until
-`SHIM-WEB-001` ends (ADR 0048, [docs/security.md](security.md#browser-headers)).
+since 2026-12-18 the strict policy, enforced: same origin for every script, style and connection, no inline
+script, no eval (brief 0080, ADR 0048, [docs/security.md](security.md#browser-headers)).
 
 An **explicit logout** removes every account-bound key and leaves only the UI preferences; with unsent
 changes it asks first (ADR 0050, decision D6). The namespace is the stable `account_id`, so a second

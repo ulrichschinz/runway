@@ -104,6 +104,11 @@ app = FastAPI(
     title="Runway",
     description="A self-hosted GTD task manager. Authenticate with JWT (Authorization: Bearer <token>) or API key (X-Api-Key: <key>).",
     lifespan=lifespan,
+    # No interactive docs (brief 0080): Swagger UI and ReDoc load from cdn.jsdelivr.net and run an
+    # inline script, which the enforced Content-Security-Policy refuses. The maintainer decided on
+    # 2026-11-27 to turn them off; the schema stays at /openapi.json and in ops/surfaces/openapi.json.
+    docs_url=None,
+    redoc_url=None,
     # First on every route: an MCP tool call may run only its own handler (REV-005, brief 0071).
     # It takes nothing but the request, so no route and no MCP tool gains a parameter.
     dependencies=[Depends(mcp_gate.bind_mcp_target)],

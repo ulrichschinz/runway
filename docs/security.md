@@ -133,11 +133,12 @@ a passing test suite notices, and not something a reviewer reliably notices eith
 the evidence is one missing parameter default among thirty handlers.
 
 An `open` route must record a `reason`. A route anyone can reach is a decision, and a
-decision with no recorded reason cannot be told apart from an oversight. Thirteen are open today —
-the five below, and eight infrastructure routes outside the routers package whose reasons are in the
+decision with no recorded reason cannot be told apart from an oversight. Ten are open today —
+the five below, and five infrastructure routes outside the routers package whose reasons are in the
 declaration file: `GET /health` (the healthcheck and post-deploy probe), `POST`/`GET`/`DELETE /mcp`
 (the transport; each tool call is a request to its own route and meets that route's guard, ADR 0045),
-and `GET /openapi.json`, `/docs`, `/docs/oauth2-redirect`, `/redoc` (the public schema of a public API):
+and `GET /openapi.json` (the public schema of a public API; the interactive `/docs` and `/redoc` are off
+since brief 0080):
 
 - `POST /auth/register` and `POST /auth/login` — the routes that create and exchange
   credentials cannot require them. Registration is additionally gated at runtime by the
@@ -512,13 +513,12 @@ third-party argument parser, and it could change in any release — as the theme
 ## Browser headers
 
 Since 2026-11-24 ([ADR 0048](adr/0048-container-hardening-and-the-browser-edge.md), finding SEC-004) the
-frontend's nginx sends six headers on **every** response — the SPA, its assets, the `index.html` fallback, the
+frontend's nginx sends five headers on **every** response — the SPA, its assets, the `index.html` fallback, the
 proxied API and MCP, and the 4xx/5xx nginx generates itself:
 
 | Header | Value | Why |
 |---|---|---|
-| `Content-Security-Policy` | `frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'` | Enforced now: nothing may frame the app, no plugin content, no `<base>` rewriting, forms post only here |
-| `Content-Security-Policy-Report-Only` | same origin for everything, no inline script or style, no `eval`, `data:` images only | The strict policy, **report-only** until `SHIM-WEB-001` (expires 2027-01-15) |
+| `Content-Security-Policy` | same origin for everything, no inline script or style, no `eval`, `data:` images only; nothing may frame the app, no plugin content, no `<base>` rewriting, forms post only here | The strict policy, **enforced** since brief 0080 (2026-12-18) |
 | `X-Content-Type-Options` | `nosniff` | A response is never sniffed into script |
 | `Referrer-Policy` | `no-referrer` | No URL of this app leaves in a `Referer` |
 | `X-Frame-Options` | `DENY` | Framing blocked for browsers that predate `frame-ancestors` |
@@ -529,19 +529,18 @@ page), is overridden by an `add_header` in a `location` (which strips all of the
 `'self'`/`'none'`, names a reporting endpoint, or if HSTS appears — that belongs on the TLS terminator
 ([docs/operations.md](operations.md#hsts-belongs-on-the-tls-terminator)).
 
-**Why the strict policy is report-only.** The JWT lives in `localStorage`, readable by any script on the origin,
-so the strict policy is the one that bounds an injection. `frontend/tests/cspBuild.test.js` builds the SPA
-and refuses anything the policy would block; one headless-browser pass under the **enforced** strict policy
-over every route of both UIs saw no violation (brief 0076). Report-only is how the rest of real use gets
-checked before the policy can break it. There is no reporting endpoint: violations show in the browser
-console as `[Report Only] Refused to …`. To move it to enforced, use every view with the console open for 14
-days of normal use, then change the header and remove `SHIM-WEB-001` in the same commit.
+**Why the strict policy matters, and how it was switched on.** The JWT lives in `localStorage`, readable by any
+script on the origin, so the strict policy is the one that bounds an injection. `frontend/tests/cspBuild.test.js`
+builds the SPA and refuses anything the policy would block. From 2026-11-27 to 2026-12-18 it was report-only
+(`SHIM-WEB-001`); brief 0080 enforced it after a browser pass over the built image with the policy enforced:
+every route of both UIs, light and dark, desktop and phone, in Chrome and WebKit, logged in through the form,
+with a capture — 144 views, no violation, and a provoked inline script and foreign image both caught. There is
+no reporting endpoint: a violation shows in the browser console as `Refused to …`.
 
-**FastAPI's interactive docs do not fit the strict policy.** nginx proxies `/api/docs` and `/api/redoc`, and
-both load Swagger UI / ReDoc from `cdn.jsdelivr.net` and run an inline script. They report violations today
-and will break once the strict policy is enforced. The change that removes `SHIM-WEB-001` decides them —
-turned off (`docs_url=None`, a public-surface change through the migration pattern) or their breakage accepted
-in writing. Their violations during the soak are expected and are not SPA violations.
+**FastAPI's interactive docs are off.** Swagger UI and ReDoc load from `cdn.jsdelivr.net` and run an inline
+script, which the strict policy refuses. The maintainer decided on 2026-11-27 to turn them off; since brief 0080
+`/docs` and `/redoc` (`/api/docs`, `/api/redoc` behind nginx) return 404. The schema stays at `/openapi.json`
+and in `ops/surfaces/openapi.json`; render it locally with any OpenAPI viewer.
 
 **What this does not establish.** No script-injection sink is known; this adds the missing layer, it fixes no
 exploit. The headers the public origin sends are read only after a deploy, by `verify-deploy`, because Traefik
