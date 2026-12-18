@@ -98,8 +98,8 @@ FRONTEND_SWITCHED = [
 ]
 
 EXPECTED_HEADERS = {
-    "content-security-policy": "frame-ancestors 'none'",
-    "content-security-policy-report-only": "default-src 'self'",
+    # The strict policy, enforced since brief 0080 (no report-only header any more).
+    "content-security-policy": "default-src 'self'",
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     "x-frame-options": "DENY",
@@ -562,6 +562,10 @@ class Scenario:
         check(
             "strict-transport-security" not in headers,
             f"{method} {path} sends HSTS from the inner HTTP server",
+        )
+        check(
+            "content-security-policy-report-only" not in headers,
+            f"{method} {path} still sends a report-only policy (enforced since brief 0080)",
         )
 
 
