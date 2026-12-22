@@ -5,7 +5,8 @@ name: Decay review
 # Every decision this job could make lives in `./run decay-review` instead: which
 # diagnostics run, what counts as a finding, what the evidence contains, how it is hashed,
 # and whether the index needs rebuilding afterwards. This file schedules that command,
-# gives it a clean clone to run in, and commits what it wrote. If a conditional ever
+# gives it a clean clone to run in, pushes what it wrote to a branch, and opens an issue that
+# asks for the pull request. If a conditional ever
 # appears below, the logic has been put in the wrong place — YAML is where rules go to
 # stop being testable.
 #
@@ -24,6 +25,7 @@ concurrency:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   review:
@@ -56,9 +58,29 @@ jobs:
       - name: Decay review
         run: ./run decay-review
 
-      - name: Commit the evidence
+      # `main` takes changes through a pull request only, so the evidence goes to a branch of its
+      # own. The pull request is opened by a person, from the link in the issue below: one opened
+      # with this job's token would never start `verify`, and could therefore never be merged.
+      - name: Push the evidence to its own branch
+        env:
+          BRANCH: ops/decay-review-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Decay review — evidence from CI run ${{ github.run_id }}" ops/decay-review.json ops/decay-history.jsonl
-          git push
+          git switch -c "$BRANCH"
+          git commit -m "Decay review — evidence from CI run $GITHUB_RUN_ID" ops/decay-review.json ops/decay-history.jsonl
+          git push origin "$BRANCH"
+
+      - name: Ask for the pull request
+        env:
+          BRANCH: ops/decay-review-${{ github.run_id }}-${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "Decay review from run $GITHUB_RUN_ID: open its pull request" \
+            --body "The evidence is on the branch \`$BRANCH\`. It counts only once it is merged; \`RULE-GOV-002\` stops the gate 45 days after the last merged review.
+
+          1. Open the pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1
+          2. Merge it when \`verify\` is green, then close this issue.
+
+          Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

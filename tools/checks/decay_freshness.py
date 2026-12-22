@@ -133,8 +133,8 @@ def main() -> int:
     elif age > limit:
         fail(
             f"the last decay review was {age} days ago ({generated}), over the {limit}-day "
-            "limit. Run `./run decay-review` and commit what it writes; the monthly "
-            "workflow has not been producing evidence."
+            "limit. Run `./run decay-review` and commit what it writes, or merge "
+            "the evidence branch the monthly workflow pushed (it opens an issue for each)."
         )
 
     return report()
