@@ -159,6 +159,14 @@ which diagnostics run, what a finding is, what the evidence contains, how it is 
 needs rebuilding — is in the command, where it is readable, testable and runnable by hand. A rule that lives
 in YAML is a rule nobody can run locally, which is a rule nobody checks.
 
+*Update 2026-12-22:* the workflow no longer commits to `main`. The branch ruleset accepts pull requests only,
+so every scheduled run from September to December 2026 measured correctly and then failed on the push; the
+evidence that counted was run and merged by hand. The job now pushes to `ops/decay-review-<run>-<attempt>`
+and opens an issue with the link that opens the pull request. It does not open the pull request itself: the
+repository does not let Actions create one, and GitHub starts no workflow for a pull request created with
+the job's own token, so the required `verify` would never report. A bypass for the bot was rejected — it
+would let one path onto `main` without the gate.
+
 ## What this deliberately does not do
 
 - **It does not close `RISK-GOV-002`.** That risk's re-open trigger says the scheduled decay review will one

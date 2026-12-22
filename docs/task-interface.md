@@ -644,7 +644,8 @@ contract that is the *source* of that date is a document asserting its own fresh
 the rule exists to prevent.
 
 **Period: monthly, overdue at 45 days.** `.github/workflows/decay-review.yml` runs on the 1st of each month
-and is an adapter — it checks out, bootstraps, runs the command and commits what it wrote. The 14-day slack
+and is an adapter — it checks out, bootstraps, runs the command, pushes what it wrote to a branch and opens an issue
+with the link that opens the pull request; **the review counts once a person has merged it**. The 14-day slack
 between due and overdue is deliberate: `RULE-GOV-002` runs in `verify`, which gates the deploy, and a
 governance rule that turns one failed cron run into a production blocker is a rule that gets switched off.
 Red means the *schedule* is broken, not that a run was late.
