@@ -61,6 +61,10 @@ and `cap_drop: [ALL]` once this image is the rollback target, by 2026-12-31. The
 ADR said no compose shape could keep the old image and harden the new one; that judged the compose
 alone and was wrong, since the previous block already runs the new image as uid 10002.
 
+*Update 2026-12-22 ([brief 0081](../briefs/0081-the-frontend-compose-is-hardened.md)):* the switch is made. The
+frontend block carries `user: "10002:10002"`, `read_only: true` and `cap_drop: [ALL]`, `SHIM-OPS-002` is
+removed, and `RULE-OPS-004` holds the frontend to the full floor.
+
 ## Decision 3 — the backend switches in four steps, the data never moves
 
 SQLite creates its rollback journal **beside** the database. With `DB_PATH=/app/users.db` that was

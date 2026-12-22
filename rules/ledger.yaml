@@ -1012,11 +1012,9 @@ rules:
       host's volumes are migrated, and its image defaulting to uid 0 meanwhile so that it still
       writes under a compose that names no user (the previous deploy's, which the host keeps
       whenever its deploy script does not extract the new one) — is tied to SHIM-OPS-001, so the gate refuses it the day the
-      shim is removed and RULE-SEC-002 refuses the shim the day it expires. The frontend's
-      expand step is the same shape the other way round: its image is non-root already, and its
-      compose block must keep the previous deploy's form (no user, no read_only, no cap_drop)
-      while SHIM-OPS-002 stands, so the previous image still starts and RUNWAY_SHA alone rolls
-      back. security_opt is read as Docker reads it, in order with the last value winning,
+      shim is removed and RULE-SEC-002 refuses the shim the day it expires. The frontend
+      had an expand step of its own for one deploy and is held to the full floor since brief
+      0081. security_opt is read as Docker reads it, in order with the last value winning,
       because a membership test passed `no-new-privileges:false` and `seccomp:unconfined`
       appended beside a correct entry (second review of brief 0076). It is a
       declaration check: what the runtime images actually do under these flags is proven by

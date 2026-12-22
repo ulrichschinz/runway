@@ -49,11 +49,10 @@ Root is judged by value, not by spelling: `00:00` and `0:000` are uid 0 to Docke
 compared as an integer.
 
 A service may be held to less only while a dated shim in rules/shims.yaml names the exact
-transitional shape (TRANSITIONS below): the backend at uid 0 until its data is migrated
-(SHIM-OPS-001), and the frontend's compose block in the previous deploy's shape for one deploy,
-so the previous image still starts and pinning RUNWAY_SHA rolls back (SHIM-OPS-002). The shim's expiry is RULE-SEC-002's to enforce; this
-check refuses the exception once the shim is gone, which is what makes the contract step
-something the gate asks for rather than something a reader has to remember.
+transitional shape (TRANSITIONS below): today the backend alone, at uid 0 until its data is
+migrated (SHIM-OPS-001). The shim's expiry is RULE-SEC-002's to enforce; this check refuses the
+exception once the shim is gone, which is what makes the contract step something the gate asks for
+rather than something a reader has to remember.
 
 Scoped to ops/deploy/ only. The root docker-compose.yml is a development artefact that no host
 ever reads, and constraining a developer's own machine would be a rule with no failure mode
@@ -121,15 +120,11 @@ class Transition:
     """
 
     shim: str
-    # The compose `user:` exactly, or None: the key must be absent and the image decides.
-    user: str | None
-    # The default capabilities kept, or None: no `cap_drop` at all (Docker's default set).
-    keeps: frozenset[str] | None
+    # The compose `user:` exactly.
+    user: str
+    # The default capabilities kept; every other one must be dropped by name.
+    keeps: frozenset[str]
     image_user: str
-    # Whether `read_only: true` is required (True) or must be absent (False).
-    read_only: bool = True
-    # Why the shape must be exactly this while the shim stands, for the finding's text.
-    reason: str = ""
 
 
 # SHIM-OPS-001: the host's data was written by a root container and nobody has read who owns it
@@ -144,26 +139,6 @@ TRANSITIONS = {
         user="${RUNWAY_BACKEND_USER:-0:0}",
         keeps=frozenset({"DAC_OVERRIDE"}),
         image_user="0:0",
-    ),
-    # SHIM-OPS-002: the expand step for the frontend. Its image is hardened already — it ends on
-    # `USER 10002:10002` and writes only /tmp — but the compose block keeps the previous deploy's
-    # shape (no `user:`, a writable root, Docker's default capabilities), plus the tmpfs and
-    # no-new-privileges, both of which the previous image also starts under. So pinning
-    # RUNWAY_SHA to the commit before brief 0076 rolls the frontend back without restoring a
-    # compose: that image runs nginx as root and writes /etc/nginx/conf.d, which a read-only,
-    # capability-free, uid-10002 block would refuse. The switch change adds those three and
-    # removes the shim; this check then holds the frontend to the full floor.
-    "frontend": Transition(
-        shim="SHIM-OPS-002",
-        user=None,
-        keeps=None,
-        image_user="10002:10002",
-        read_only=False,
-        reason=(
-            "the previous deploy's frontend image runs nginx as root and writes /etc/nginx, so "
-            "until the switch change this block must still start it, or pinning RUNWAY_SHA no "
-            "longer rolls back"
-        ),
     ),
 }
 
@@ -315,13 +290,7 @@ def check_hardening(name: str, service: dict, shims: set[str]) -> None:
     if transition is not None and transition.shim not in shims:
         transition = None
 
-    if transition is not None and not transition.read_only:
-        if "read_only" in service:
-            harden(
-                f"{where} declares `read_only` while {transition.shim} stands; "
-                f"{transition.reason}"
-            )
-    elif service.get("read_only") is not True:
+    if service.get("read_only") is not True:
         harden(f"{where} has no `read_only: true`. Only its mounts and a tmpfs may be writable")
 
     check_security_opt(where, service.get("security_opt"))
@@ -333,12 +302,7 @@ def check_hardening(name: str, service: dict, shims: set[str]) -> None:
         )
 
     dropped = {str(c).upper() for c in service.get("cap_drop") or []}
-    if transition is not None and transition.keeps is None:
-        if "cap_drop" in service:
-            harden(
-                f"{where} declares `cap_drop` while {transition.shim} stands; {transition.reason}"
-            )
-    elif "ALL" not in dropped:
+    if "ALL" not in dropped:
         if transition is None:
             harden(f"{where} does not declare `cap_drop: [ALL]`")
         elif dropped != DOCKER_DEFAULT_CAPS - transition.keeps:
@@ -349,13 +313,6 @@ def check_hardening(name: str, service: dict, shims: set[str]) -> None:
             )
 
     image_user = _image_user(where, name, transition)
-
-    if transition is not None and transition.user is None:
-        if "user" in service:
-            harden(
-                f"{where} declares `user:` while {transition.shim} stands; {transition.reason}"
-            )
-        return
 
     user = str(service.get("user", "")).strip()
     if transition is not None and user == transition.user:

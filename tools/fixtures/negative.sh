@@ -985,9 +985,9 @@ import sys
 
 p = pathlib.Path(sys.argv[1])
 t = p.read_text()
-anchor = "    image: ghcr.io/ulrichschinz/runway-frontend:${RUNWAY_SHA:-latest}\n"
-assert anchor in t, "the frontend's image line is not where the fixture expects it"
-p.write_text(t.replace(anchor, anchor + '    user: "0:0"\n', 1))
+anchor = '    user: "10002:10002"\n'
+assert anchor in t, "the frontend's user line is not where the fixture expects it"
+p.write_text(t.replace(anchor, '    user: "0:0"\n', 1))
 ROOTUSER
 expect_red "OPS-004-root-user" "tools/checks/deploy-compose.sh" "RULE-OPS-004"
 
@@ -1001,9 +1001,9 @@ import sys
 
 compose, dockerfile = (pathlib.Path(a) for a in sys.argv[1:3])
 t = compose.read_text()
-anchor = "    image: ghcr.io/ulrichschinz/runway-frontend:${RUNWAY_SHA:-latest}\n"
-assert anchor in t, "the frontend's image line is not where the fixture expects it"
-compose.write_text(t.replace(anchor, anchor + '    user: "00:00"\n', 1))
+anchor = '    user: "10002:10002"\n'
+assert anchor in t, "the frontend's user line is not where the fixture expects it"
+compose.write_text(t.replace(anchor, '    user: "00:00"\n', 1))
 t = dockerfile.read_text()
 anchor = "USER 10002:10002\n"
 assert anchor in t, "frontend/Dockerfile has no USER line where the fixture expects it"
@@ -1133,36 +1133,35 @@ p.write_text(t.replace(anchor, anchor + '    devices: ["/dev/sda:/dev/sda"]\n', 
 DEVICES
 expect_red "OPS-003-devices" "tools/checks/deploy-compose.sh" "RULE-OPS-003"
 
-# --- RULE-OPS-004 — the frontend compose is switched before its image is the rollback target --
-# While SHIM-OPS-002 stands the frontend block must still start the previous deploy's image,
-# root nginx writing /etc/nginx. `read_only: true` here looks like more hardening and turns the
-# deploy into one that pinning RUNWAY_SHA cannot roll back.
-python3 - "$SANDBOX/ops/deploy/docker-compose.yml" <<'EARLYFRONT'
+# --- RULE-OPS-004 — the frontend gets Docker's default capabilities back ------------
+# Until brief 0081 the frontend block had no `cap_drop`, under SHIM-OPS-002. The shim is gone, so
+# putting that shape back — one deleted line — must be red.
+python3 - "$SANDBOX/ops/deploy/docker-compose.yml" <<'FRONTCAPS'
 import pathlib
 import sys
 
 p = pathlib.Path(sys.argv[1])
 t = p.read_text()
-anchor = "    image: ghcr.io/ulrichschinz/runway-frontend:${RUNWAY_SHA:-latest}\n"
-assert anchor in t, "the frontend's image line is not where the fixture expects it"
-p.write_text(t.replace(anchor, anchor + "    read_only: true\n", 1))
-EARLYFRONT
-expect_red "OPS-004-early-front" "tools/checks/deploy-compose.sh" "RULE-OPS-004"
+anchor = "    cap_drop: [ALL]\n"
+assert t.count(anchor) == 1, "the frontend's cap_drop is not where the fixture expects it"
+p.write_text(t.replace(anchor, "", 1))
+FRONTCAPS
+expect_red "OPS-004-front-caps" "tools/checks/deploy-compose.sh" "RULE-OPS-004"
 
-# --- RULE-OPS-004 — SHIM-OPS-002 is removed and the frontend block stays transitional --
-# The frontend switch done halfway: the exception goes, the compose does not change, and the
-# frontend would keep a writable root and every default capability behind a green gate.
-python3 - "$SANDBOX/rules/shims.yaml" <<'NOSHIMFRONT'
+# --- RULE-OPS-004 — the frontend compose stops naming its user ----------------------
+# The other half of the pre-0081 shape. The image would still decide on 10002 today; without the
+# line, an image that loses its USER runs as root and the compose no longer contradicts it.
+python3 - "$SANDBOX/ops/deploy/docker-compose.yml" <<'FRONTNOUSER'
 import pathlib
 import sys
 
 p = pathlib.Path(sys.argv[1])
 t = p.read_text()
-start = t.index("  - id: SHIM-OPS-002\n")
-end = t.find("\n  - id: ", start + 1)
-p.write_text(t[:start] + (t[end + 1 :] if end >= 0 else ""))
-NOSHIMFRONT
-expect_red "OPS-004-front-shim-gone" "tools/checks/deploy-compose.sh" "RULE-OPS-004"
+anchor = '    user: "10002:10002"\n'
+assert t.count(anchor) == 1, "the frontend's user line is not where the fixture expects it"
+p.write_text(t.replace(anchor, "", 1))
+FRONTNOUSER
+expect_red "OPS-004-front-no-user" "tools/checks/deploy-compose.sh" "RULE-OPS-004"
 
 # --- RULE-OPS-005 — a header loses `always` ---------------------------------------
 # It still appears on every 200, so nothing looks wrong in a browser; it is gone from every
