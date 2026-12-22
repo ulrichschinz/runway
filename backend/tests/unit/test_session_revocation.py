@@ -392,8 +392,18 @@ class TestTheVersionlessWindow:
         assert abs(int(first) - datetime.now(UTC).timestamp()) < 120
 
     def test_a_previous_image_token_is_accepted_inside_the_window(self, client, registered):
-        legacy = _forge({"sub": registered["username"], "exp": _exp(settings.jwt_expire_hours)})
-        assert client.get("/auth/me", headers=_bearer(legacy)).status_code == 200
+        """To the second: the last `exp` the window allows, and the first it does not.
+
+        Counted from the recorded boot, never from now: a token one lifetime from *now* outlives
+        the window whenever a second ticks over between the boot and this line, which failed the
+        gate of a deploy on 2026-12-22.
+        """
+        boot = int(datetime.now(UTC).timestamp()) - 1
+        _set_expand_at(boot)
+        last = boot + settings.jwt_expire_hours * 3600
+        for exp, expected in ((last, 200), (last + 1, 401)):
+            legacy = _forge({"sub": registered["username"], "exp": exp})
+            assert client.get("/auth/me", headers=_bearer(legacy)).status_code == expected
 
     def test_and_revoked_by_the_first_password_change(self, client, registered, auth):
         legacy = _forge({"sub": registered["username"], "exp": _exp(1)})
