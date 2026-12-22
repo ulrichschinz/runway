@@ -26,8 +26,8 @@
         "current": 2,
         "delta": 0,
         "previous": 2,
-        "prior_reviews": 2,
-        "since": "2026-08-30"
+        "prior_reviews": 3,
+        "since": "2026-11-10"
       }
     },
     {
@@ -35,21 +35,44 @@
         "backend/app/models.py",
         "backend/app/config.py",
         "frontend/src/api/client.js",
-        "frontend/src/components/AppShell.vue"
+        "frontend/src/components/AppShell.vue",
+        "frontend/src/layout/AppFrame.vue",
+        "frontend/src/shared/i18n.js",
+        "frontend/src/shared/gtdRules.js",
+        "frontend/src/tasks/stores/gtd.js",
+        "frontend/src/shared/browserStorage.js"
       ],
       "does_not_cover": "allowlisted files have no baseline at all, so growth there is invisible by design; and attribution is read from a comment, which nothing enforces.",
       "entries": [
         {
+          "file": "frontend/src/shared/detailFields.js",
+          "note": "Recorded on 2026-11-10 (brief 0057, approved by the owner, RISK-GOV-001: not an independent approval): the one rule for what a field edit sends (`fieldEdit`: a description is replaced, never cleared, and an unchanged one is not sent). The fifth importer is the card stack (`tasks/useCardStack.js`), whose `e` edits the text on the card and must send exactly what the detail's text edit sends rather than a second copy of the rule. A sixth is a new place that edits a todo's fields and is worth a look.",
+          "raised_by": "human",
+          "value": 5
+        },
+        {
           "file": "backend/app/database.py",
-          "note": null,
-          "raised_by": "unattributed",
-          "value": 7
+          "note": "Raised from 7 on 2026-11-24 (brief 0065, SEC-001; owner approval not independent, RISK-GOV-001): the eighth importer is the storage migration CLI, which records its protocol rows and flips the layout through database.py because only that module may open a connection. Raised from 8 on 2026-11-25 (brief 0067, SEC-006 review fix R4; owner approval not independent, RISK-GOV-001): the ninth is the operator password reset CLI (`services/password_reset.py`), the plan's recovery path for refused bcrypt-era accounts; it writes hash and auth_version through `database.reset_password` for the same reason \u2014 only database.py opens a connection.",
+          "raised_by": "human",
+          "value": 9
         },
         {
           "file": "backend/app/audit.py",
-          "note": "Recorded on 2026-08-28 with the audit log. Five dependents is the shape of the thing: an audit writer is a single sink that everything with an event to record reaches \u2014 the auth dependency, three routers and the lifespan. Concentration here is the design, exactly as it is for the HTTP egress point below; what would be a real signal is a SIXTH, because that means a new class of event and a new call site to review for what it puts in a row.",
+          "note": "Recorded on 2026-08-28 with the audit log. Five dependents is the shape of the thing: an audit writer is a single sink that everything with an event to record reaches \u2014 the auth dependency, three routers and the lifespan. Concentration here is the design, exactly as it is for the HTTP egress point below; what would be a real signal is a SIXTH, because that means a new class of event and a new call site to review for what it puts in a row. Raised from 5 on 2026-11-24 (brief 0065): the sixth is exactly the case the note above asks to review \u2014 a new class of event (`storage.migrated`, `storage.rolled_back`) from the storage migration CLI. Its rows carry a user id and a file count; no path, no task text, no credential. Raised from 6 on 2026-11-25 (brief 0067, SEC-006 review fix R4; owner approval not independent, RISK-GOV-001): the seventh is the operator password reset CLI. No new event class \u2014 it records the existing `auth.password.changed`, actor `operator`, subject the username; never the password or its hash.",
+          "raised_by": "human",
+          "value": 7
+        },
+        {
+          "file": "backend/app/auth.py",
+          "note": "Recorded on 2026-11-25 (brief 0067, SEC-006 review fix R4; owner approval not independent, RISK-GOV-001): the password policy and KDF. Importers: dependencies.py, main.py, models.py, routers/auth.py and the operator reset CLI, which must apply exactly the rule and the hash a password change applies \u2014 a second copy of either would be the defect. A sixth importer is a new place that sets or checks a password; review it against brief 0067.",
           "raised_by": "human",
           "value": 5
+        },
+        {
+          "file": "backend/app/task_storage.py",
+          "note": "Recorded on 2026-11-24 (brief 0065, ADR 0043): the account-identity and storage-path type that every layer touching Taskwarrior carries \u2014 routers and be/di hand a TaskStore down, services and the adapter take nothing else. Concentration is the control: one resolver instead of two copies of `data_root / username`. An eleventh importer is a new place that handles a store; review it against RULE-SEC-003. Raised from 10 on 2026-11-24 (brief 0065, review findings; owner approval not independent, RISK-GOV-001): the eleventh is `main.py`, reviewed against RULE-SEC-003 as asked above. It reads only `storage_mode()` for the startup line, so an operator can see that the strict switch took; it handles no store and builds no path.",
+          "raised_by": "human",
+          "value": 11
         },
         {
           "file": "frontend/src/components/TaskList.vue",
@@ -80,37 +103,112 @@
           "note": null,
           "raised_by": "unattributed",
           "value": 5
+        },
+        {
+          "file": "frontend/src/stores/auth.js",
+          "note": "Raised from 4 on 2026-11-01 (brief 0050, approved by the owner, RISK-GOV-001): the new UI's host reads the user and signs out, and its login page logs in, while the old AppShell, LoginView and SettingsView still import it. Falls back to 2 when M17 deletes those three. Raised from 5 on 2026-11-11 (brief 0061, approved by the owner, RISK-GOV-001: not an independent approval): the new Einstellungen reads and updates the user through one module, `identity/useAccount.js` (the profile it saves is what the store keeps for the next load), rather than from each of its sections. Falls back by three when M17 deletes the old AppShell, LoginView and SettingsView.",
+          "raised_by": "human",
+          "value": 6
+        },
+        {
+          "file": "frontend/src/shared/dates.js",
+          "note": "Raised from 4 on 2026-11-01 (brief 0051, approved by the owner, RISK-GOV-001): the rows' meta (`shared/rowMeta.js`) formats server days like the store, the sections, the day progress and t() already do. The calendar is a shared kernel of the new UI; a sixth importer is a new place that reads days and is worth a look. Raised from 5 on 2026-11-01 (brief 0053, approved by the owner, RISK-GOV-001): the task detail's form holds server days (`shared/detailFields.js`). A seventh importer is a new place that reads days and is worth a look. Raised from 6 on 2026-11-01 (brief 0054, approved by the owner, RISK-GOV-001): the clarify rules (`shared/clarify.js`) name the follow-up days \"morgen\", \"Freitag\", \"n\u00e4chste Woche\" and the day in the notice. An eighth importer is a new place that reads days and is worth a look. Raised from 7 on 2026-11-10 (brief 0059, approved by the owner, RISK-GOV-001: not an independent approval): the margin's \"Heute\" (`tasks/panels/TodayPanel.vue`) heads itself with the day written out (`longDay`) and gives each done todo the time it was done, both in the server's zone, which only this module knows. A ninth importer is a new place that reads days and is worth a look. Raised on 2026-12-04 (brief 0077, RISK-GOV-001: not an independent approval): the weekly review's rules (`shared/weeklyReview.js`) now compute the review's age (`dayOf`) and the next due day (`plusDays`) themselves, moved out of the entry's `gtdRules.js` for the 130 kB budget.",
+          "raised_by": "human",
+          "value": 9
+        },
+        {
+          "file": "frontend/src/tasks/components/ListFrame.vue",
+          "note": "Recorded on 2026-11-01 (brief 0051, approved by the owner, RISK-GOV-001): the frame of the five list pages (Inbox, N\u00e4chste, Warten auf, Irgendwann, Alle). A sixth is a new list page. Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent approval): a project's page (`projects/ProjectPage.vue`) is a list page too \u2014 its todos by list, with every row action, the detail, the search and the notice \u2014 through the recorded `fe/projects` \u2192 `fe/tasks` edge, rather than a second copy of the frame. A seventh is a new list page.",
+          "raised_by": "human",
+          "value": 6
+        },
+        {
+          "file": "frontend/src/layout/ui/EyebrowLine.vue",
+          "note": "Recorded on 2026-11-01 (brief 0053, approved by the owner, RISK-GOV-001): the `//` eyebrow is a kit primitive; the task detail is its fifth user (with the list frame, the section rule, the placeholder page and the login page). A sixth is expected with M12's margin panels. Raised from 5 on 2026-11-01 (brief 0054, approved by the owner, RISK-GOV-001): the clarify panel's `// Kl\u00e4ren \u00b7 noch n` is the sixth user. M12's margin panels are expected to be the seventh. Raised from 6 on 2026-11-10 (brief 0059, approved by the owner, RISK-GOV-001: not an independent approval): the margin panels are the seventh, as expected \u2014 through one `tasks/panels/PanelSection.vue` that all four (Heute, Nachhaken, Projekte, R\u00fcckblick) share, not four imports. An eighth is a new kind of page or panel and worth a look. Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent approval): two new kinds of page, as the line above expects \u2014 Projekte (`projects/ProjectsPage.vue`, its head) and a project's plan document (`projects/PlanDocument.vue`, \"// Plan \u00b7 Name \u00b7 Nat\u00fcrliche Planung\"). A tenth is a new kind of page or panel and worth a look. Raised from 9 on 2026-11-11 (brief 0061, approved by the owner, RISK-GOV-001: not an independent approval): the placeholder page is gone (M14), and two new kinds of page head themselves with it, as the line above expects \u2014 R\u00fcckblick (`tasks/views/ReviewPage.vue`, \"// R\u00fcckblick \u00b7 zuletzt Di 03.11. \u00b7 vor 8 Tagen\") and Einstellungen (`identity/SettingsPage.vue`, \"// Einstellungen \u00b7 uli \u00b7 Admin\"). An eleventh is a new kind of page or panel and worth a look.",
+          "raised_by": "human",
+          "value": 10
+        },
+        {
+          "file": "frontend/src/composables/useCommands.js",
+          "note": "Recorded on 2026-11-10 (brief 0055, approved by the owner, RISK-GOV-001: not an independent approval): the command state of the new UI \u2014 the palette's items (`paletteItems`), the `/` search query, the modifier name and the runtime search registry `fe/tasks` fills (so `fe/layout` imports no feature; the palette's open flag lives in the frame). Its seven readers are the palette, the shortcuts sheet, the top line, the rail foot, \"\u00b7\u00b7\u00b7\", the list frame (search results) and the task search that registers itself. An eighth is a new place that opens the palette or reads the query and is worth a look.",
+          "raised_by": "human",
+          "value": 7
+        },
+        {
+          "file": "frontend/src/shared/commands.js",
+          "note": "Recorded on 2026-11-10 (brief 0055, approved by the owner, RISK-GOV-001: not an independent approval): the one command table that the keymap, the palette and the `?` sheet all read, so a key and its palette entry cannot drift apart. Its readers are the keymap, the palette's command state, the frame (its own commands), the shortcuts sheet and the list pages' keys. A sixth is a new reader of the table and should be one of those three, not a fourth copy.",
+          "raised_by": "human",
+          "value": 5
+        },
+        {
+          "file": "frontend/src/shared/contextTags.js",
+          "note": "Recorded on 2026-11-10 (brief 0055, approved by the owner, RISK-GOV-001: not an independent approval): the one rule for which tags are contexts, read by both UIs. The fifth importer is the task search (`tasks/useTaskSearch.js`), whose todo hits show their list, project and contexts on the palette's second line. Falls back by two when M17 deletes the old TaskModal and tasks store.",
+          "raised_by": "human",
+          "value": 5
+        },
+        {
+          "file": "frontend/src/tasks/notice.js",
+          "note": "Recorded on 2026-11-10 (brief 0055, approved by the owner, RISK-GOV-001: not an independent approval): the new UI's single notice line (\"\u2026 \u00b7 R\u00fcckg\u00e4ngig\"). The fifth writer is the task search, whose \"Als Todo erfassen\" says \"In Inbox \u2713 \u00b7 R\u00fcckg\u00e4ngig\" like the capture line. A sixth is a new action that reports itself and is expected (M10's card stack, M11's lens). Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent approval): a project's page reports its own two actions on the same line \u2014 a status change (\"Podcast ruht \u00b7 R\u00fcckg\u00e4ngig\") and a next action (\"N\u00e4chste Aktion angelegt \u00b7 \u2026 \u00b7 R\u00fcckg\u00e4ngig\"). A seventh is a new action that reports itself and is expected (M14's R\u00fcckblick). Raised from 6 on 2026-11-11 (brief 0061, approved by the owner, RISK-GOV-001: not an independent approval): M14's R\u00fcckblick, as the line above expects \u2014 \"R\u00fcckblick gespeichert\" on the same line. An eighth is a new action that reports itself.",
+          "raised_by": "human",
+          "value": 7
+        },
+        {
+          "file": "frontend/src/layout/ui/PillButton.vue",
+          "note": "Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent approval): every pill of the new UI is this one component (brand kit). The fifth to seventh importers are a project's page (the callout's \"N\u00e4chste Aktion festlegen\"), its status pills (`projects/ProjectStatus.vue`) and the plan document (Speichern, Verwerfen). Expected to grow with M14's pages; a copy of the pill elsewhere would be the regression, not this number. Raised from 7 on 2026-11-11 (brief 0061, approved by the owner, RISK-GOV-001: not an independent approval): M14's pages, as the line above expects. The placeholder page is gone; the new importers are R\u00fcckblick (\"R\u00fcckblick abschlie\u00dfen\"), Einstellungen (Profil, Passwort, Anzeigen, Neuen Key erzeugen, Abmelden), its copy block (\"Kopieren\", on every key, step and snippet) and its Verwaltung (the role buttons). An eleventh is a new page and worth a look. Raised on 2026-12-04 (brief 0077, RISK-GOV-001: not an independent approval): the R\u00fcckblick's return bar (`tasks/review/ReviewTrail.vue`) carries its one action as a pill, in the lists.",
+          "raised_by": "human",
+          "value": 11
+        },
+        {
+          "file": "frontend/src/composables/useFrame.js",
+          "note": "Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent approval): what `NewUiHost.vue` provides to every page (`useFrame`). The fifth reader is Projekte (`projects/ProjectsPage.vue`), a page on `AppFrame` like `ComingPage`. M14's Einstellungen and R\u00fcckblick will read it the same way; a reader outside a page is worth a look. Raised from 5 on 2026-11-11 (brief 0061, approved by the owner, RISK-GOV-001: not an independent approval): R\u00fcckblick and Einstellungen read it as the line above expects, and the placeholder page that read it is gone. Every reader is still a page or the composition root; a reader outside a page is worth a look.",
+          "raised_by": "human",
+          "value": 6
+        },
+        {
+          "file": "frontend/src/composables/useMedia.js",
+          "note": "Raised on 2026-11-11 (brief 0060, approved by the owner, RISK-GOV-001: not an independent approval): the breakpoints in one place. The fifth reader is a project's page, which puts its plan in the margin column above 1180 px and under its todos below. A sixth is a new layout decision.",
+          "raised_by": "human",
+          "value": 5
+        },
+        {
+          "file": "frontend/src/layout/ui/PageHeading.vue",
+          "note": "Recorded on 2026-11-11 (brief 0061, approved by the owner, RISK-GOV-001: not an independent approval): the page's big heading with its one Fraunces word. The fifth importer: the placeholder page is gone, and R\u00fcckblick and Einstellungen head themselves with it beside the list frame, Projekte and the login page. A sixth is a new kind of page.",
+          "raised_by": "human",
+          "value": 5
         }
       ],
       "findings": [
-        "5 baseline(s) carry no comment saying who raised them or why: backend/app/database.py, frontend/src/components/TaskList.vue, frontend/src/components/TaskModal.vue, frontend/src/stores/tasks.js, frontend/src/views/_useTaskView.js"
+        "4 baseline(s) carry no comment saying who raised them or why: frontend/src/components/TaskList.vue, frontend/src/components/TaskModal.vue, frontend/src/stores/tasks.js, frontend/src/views/_useTaskView.js",
+        "the summed fan-in baseline rose by 107 since the previous review"
       ],
       "name": "hubs",
       "regressions": [],
-      "summary": "7 baseline(s), 0 machine-raised, 5 unattributed, 0 over baseline",
+      "summary": "22 baseline(s), 0 machine-raised, 4 unattributed, 0 over baseline",
       "trend": {
-        "current": 40,
-        "delta": 0,
+        "current": 147,
+        "delta": 107,
         "previous": 40,
-        "prior_reviews": 2,
-        "since": "2026-08-30"
+        "prior_reviews": 3,
+        "since": "2026-11-10"
       }
     },
     {
       "commit_cap": 15,
-      "commits_considered": 48,
-      "commits_in_window": 92,
+      "commits_considered": 90,
+      "commits_in_window": 204,
       "does_not_cover": "co-change is correlation over commits, and this repository's commits are plan steps. It cannot distinguish two files that belong together from two files that were edited on the same afternoon, and it says nothing at all about files that change rarely.",
       "findings": [
-        "backend/app/dependencies.py and backend/app/routers/auth.py changed together in 3 commits but live in be/di and be/routers",
-        "docs/operations.md and ops/deploy/docker-compose.yml changed together in 3 commits but live in docs and ops",
-        "frontend/index.html and frontend/src/components/AppShell.vue changed together in 3 commits but live in ops and fe/layout"
+        "docs/operations.md and ops/deploy/docker-compose.yml changed together in 8 commits but live in docs and ops",
+        "docs/threat-model.md and ops/surfaces/openapi.json changed together in 7 commits but live in docs and ops",
+        "backend/Dockerfile and docs/operations.md changed together in 5 commits but live in ops and docs",
+        "backend/app/main.py and docs/threat-model.md changed together in 5 commits but live in be/app and docs",
+        "backend/app/main.py and rules/ledger.yaml changed together in 5 commits but live in be/app and ops"
       ],
       "min_commits": 3,
       "name": "co-change",
       "pairs": [
         {
-          "commits": 9,
+          "commits": 15,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
             "docs/operations.md",
@@ -122,10 +220,10 @@
           ]
         },
         {
-          "commits": 7,
+          "commits": 10,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
-            "docs/plan/STATUS.md",
+            "docs/threat-model.md",
             "rules/ledger.yaml"
           ],
           "units": [
@@ -134,10 +232,10 @@
           ]
         },
         {
-          "commits": 7,
+          "commits": 8,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
-            "docs/task-interface.md",
+            "README.md",
             "rules/ledger.yaml"
           ],
           "units": [
@@ -146,115 +244,7 @@
           ]
         },
         {
-          "commits": 6,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "docs/task-interface.md",
-            "tools/fixtures/negative.sh"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 5,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            ".github/workflows/deploy.yml",
-            "docs/operations.md"
-          ],
-          "units": [
-            "ops",
-            "docs"
-          ]
-        },
-        {
-          "commits": 5,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "AGENTS.md",
-            "rules/ledger.yaml"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 4,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "architecture.toml",
-            "docs/task-interface.md"
-          ],
-          "units": [
-            "ops",
-            "docs"
-          ]
-        },
-        {
-          "commits": 4,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "docs/operations.md",
-            "rules/waivers.yaml"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 4,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "docs/operations.md",
-            "tools/checks/profiles.conf"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 4,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "docs/operations.md",
-            "tools/fixtures/negative.sh"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 4,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "docs/task-interface.md",
-            "tools/checks/profiles.conf"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 3,
-          "explained_by": null,
-          "files": [
-            "backend/app/dependencies.py",
-            "backend/app/routers/auth.py"
-          ],
-          "units": [
-            "be/di",
-            "be/routers"
-          ]
-        },
-        {
-          "commits": 3,
+          "commits": 8,
           "explained_by": null,
           "files": [
             "docs/operations.md",
@@ -266,10 +256,46 @@
           ]
         },
         {
-          "commits": 3,
+          "commits": 8,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
+            "docs/task-interface.md",
+            "rules/ledger.yaml"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 7,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
+            ".github/workflows/deploy.yml",
+            "docs/operations.md"
+          ],
+          "units": [
+            "ops",
+            "docs"
+          ]
+        },
+        {
+          "commits": 7,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
             "docs/plan/STATUS.md",
+            "rules/ledger.yaml"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 7,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
+            "docs/task-interface.md",
             "tools/fixtures/negative.sh"
           ],
           "units": [
@@ -278,11 +304,11 @@
           ]
         },
         {
-          "commits": 3,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "commits": 7,
+          "explained_by": null,
           "files": [
-            "docs/task-interface.md",
-            "run"
+            "docs/threat-model.md",
+            "ops/surfaces/openapi.json"
           ],
           "units": [
             "docs",
@@ -290,41 +316,208 @@
           ]
         },
         {
-          "commits": 3,
+          "commits": 6,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
+            "AGENTS.md",
+            "rules/ledger.yaml"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 6,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
+            "docs/operations.md",
+            "tools/fixtures/negative.sh"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 5,
           "explained_by": null,
           "files": [
-            "frontend/index.html",
-            "frontend/src/components/AppShell.vue"
+            "backend/Dockerfile",
+            "docs/operations.md"
           ],
           "units": [
             "ops",
-            "fe/layout"
+            "docs"
+          ]
+        },
+        {
+          "commits": 5,
+          "explained_by": null,
+          "files": [
+            "backend/app/main.py",
+            "docs/threat-model.md"
+          ],
+          "units": [
+            "be/app",
+            "docs"
+          ]
+        },
+        {
+          "commits": 5,
+          "explained_by": null,
+          "files": [
+            "backend/app/main.py",
+            "rules/ledger.yaml"
+          ],
+          "units": [
+            "be/app",
+            "ops"
+          ]
+        },
+        {
+          "commits": 5,
+          "explained_by": null,
+          "files": [
+            "backend/app/models.py",
+            "ops/surfaces/openapi.json"
+          ],
+          "units": [
+            "be/leaves",
+            "ops"
+          ]
+        },
+        {
+          "commits": 5,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
+            "docs/security.md",
+            "rules/ledger.yaml"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 5,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
+            "docs/security.md",
+            "rules/route-guards.toml"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 5,
+          "explained_by": null,
+          "files": [
+            "docs/threat-model.md",
+            "ops/deploy/docker-compose.yml"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 4,
+          "explained_by": null,
+          "files": [
+            "README.md",
+            "backend/app/main.py"
+          ],
+          "units": [
+            "docs",
+            "be/app"
+          ]
+        },
+        {
+          "commits": 4,
+          "explained_by": null,
+          "files": [
+            "README.md",
+            "ops/surfaces/openapi.json"
+          ],
+          "units": [
+            "docs",
+            "ops"
           ]
         }
       ],
-      "summary": "16 cross-unit pair(s) at >= 3 commits, 3 of them not explained by a declared coupling",
+      "summary": "67 cross-unit pair(s) at >= 3 commits, 42 of them not explained by a declared coupling",
       "window_days": 365
     },
     {
       "does_not_cover": "an exception that was never written down. Nothing detects a decision that was made and not registered; that is what the registers are for.",
       "findings": [
-        "SHIM-SEC-006 expires on 2026-11-25, in 15 day(s): decide now, because on that date it stops the gate",
-        "WAIVER-SEC-003 expires on 2027-01-31, in 82 day(s): decide now, because on that date it stops the gate"
+        "SHIM-OPS-002 expires on 2026-12-31, in 9 day(s): decide now, because on that date it stops the gate",
+        "WAIVER-SEC-003 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate",
+        "SHIM-SEC-006 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate",
+        "SHIM-SEC-008 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate",
+        "SHIM-OPS-001 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate",
+        "SHIM-SEC-007 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate",
+        "SHIM-FE-001 expires on 2027-03-01, in 69 day(s): decide now, because on that date it stops the gate"
       ],
       "horizon_days": 93,
       "inventory": [
         {
-          "days": 15,
-          "expires": "2026-11-25",
+          "days": 9,
+          "expires": "2026-12-31",
+          "id": "SHIM-OPS-002",
+          "kind": "shim",
+          "owner": "maintainer"
+        },
+        {
+          "days": 40,
+          "expires": "2027-01-31",
+          "id": "WAIVER-SEC-003",
+          "kind": "waiver",
+          "owner": "maintainer"
+        },
+        {
+          "days": 40,
+          "expires": "2027-01-31",
           "id": "SHIM-SEC-006",
           "kind": "shim",
           "owner": "maintainer"
         },
         {
-          "days": 82,
+          "days": 40,
           "expires": "2027-01-31",
-          "id": "WAIVER-SEC-003",
-          "kind": "waiver",
+          "id": "SHIM-SEC-008",
+          "kind": "shim",
+          "owner": "maintainer"
+        },
+        {
+          "days": 68,
+          "expires": "2027-02-28",
+          "id": "SHIM-OPS-001",
+          "kind": "shim",
+          "owner": "maintainer"
+        },
+        {
+          "days": 68,
+          "expires": "2027-02-28",
+          "id": "SHIM-SEC-007",
+          "kind": "shim",
+          "owner": "maintainer"
+        },
+        {
+          "days": 69,
+          "expires": "2027-03-01",
+          "id": "SHIM-FE-001",
+          "kind": "shim",
+          "owner": "maintainer"
+        },
+        {
+          "days": 160,
+          "expires": "2027-05-31",
+          "id": "SHIM-SEC-010",
+          "kind": "shim",
           "owner": "maintainer"
         }
       ],
@@ -339,7 +532,7 @@
         "WAIVER-SEC-002",
         "WAIVER-SEC-001"
       ],
-      "summary": "2 dated exception(s): 0 expired, 2 inside the 93-day horizon"
+      "summary": "8 dated exception(s): 0 expired, 7 inside the 93-day horizon"
     },
     {
       "blind_spots": [
@@ -353,39 +546,42 @@
       ],
       "counts": {
         "blind_spots": 7,
-        "edges": 1151,
-        "files": 317,
-        "nodes": 730
+        "edges": 3499,
+        "files": 1375,
+        "nodes": 2109
       },
       "does_not_cover": "whether the extractors are right. Every number here is produced by the thing being measured; RULE-IDX-003's qualification suite is what tests the extractors against known answers, and a drift both would share is invisible to both.",
       "edge_evidence_classes": {
-        "CONFIG_CONFIRMED": 100,
-        "CONTRACT_DECLARED": 359,
-        "STATIC_CONFIRMED": 692
+        "CONFIG_CONFIRMED": 131,
+        "CONTRACT_DECLARED": 1420,
+        "STATIC_CONFIRMED": 1923,
+        "UNKNOWN": 25
       },
       "edge_kinds": {
-        "CALLS": 225,
-        "DEFINES": 192,
-        "DEPENDS_ON": 27,
-        "DERIVES_TOOL": 40,
-        "EXPOSES": 40,
-        "GOVERNED_BY": 82,
-        "IMPORTS": 127,
-        "INJECTS": 58,
-        "OWNS": 317,
+        "CALLS": 570,
+        "DEFINES": 427,
+        "DEPENDS_ON": 30,
+        "DERIVES_TOOL": 43,
+        "EXPOSES": 43,
+        "GOVERNED_BY": 207,
+        "IMPORTS": 572,
+        "INJECTS": 85,
+        "OWNS": 1375,
         "RUNS": 2,
-        "TESTED_BY": 41
+        "TESTED_BY": 145
       },
-      "findings": [],
+      "findings": [
+        "25 edge(s) carry SEMANTIC_MATCH or UNKNOWN; neither is an authoritative edge and no answer may present one as a fact"
+      ],
       "freshness": "current",
       "name": "index-quality",
       "node_evidence_classes": {
-        "CONFIG_CONFIRMED": 52,
-        "CONTRACT_DECLARED": 144,
-        "STATIC_CONFIRMED": 534
+        "CONFIG_CONFIRMED": 57,
+        "CONTRACT_DECLARED": 162,
+        "STATIC_CONFIRMED": 1890
       },
       "schema_version": "1.0.0",
-      "summary": "730 nodes, 1151 edges, 317 files, 7 blind spots, index current",
+      "summary": "2109 nodes, 3499 edges, 1375 files, 7 blind spots, index current",
       "unowned_tracked_files": []
     },
     {
@@ -397,7 +593,7 @@
         },
         {
           "assertion": "every answer carries an index revision and a freshness verdict",
-          "detail": "index_revision=27d98802 freshness=current",
+          "detail": "index_revision=1d0084cf freshness=current",
           "passed": true
         },
         {
@@ -422,7 +618,7 @@
         },
         {
           "assertion": "step 3 \u2014 the protecting tests are named, and unprotected files are listed",
-          "detail": "12 test edge(s)",
+          "detail": "55 test edge(s)",
           "passed": true
         },
         {
@@ -437,8 +633,8 @@
         },
         {
           "assertion": "zero invented authoritative edges",
-          "detail": "0 guessed, 0 outside the declared evidence classes",
-          "passed": true
+          "detail": "25 guessed, 0 outside the declared evidence classes",
+          "passed": false
         },
         {
           "assertion": "inside the query budget",
@@ -447,54 +643,96 @@
         },
         {
           "assertion": "inside the time budget",
-          "detail": "0.12s of 5.0s",
+          "detail": "0.325s of 5.0s",
           "passed": true
         }
       ],
       "does_not_cover": "the agent. It does not run a session, so it cannot show that an agent queried the index instead of grepping (RISK-DOC-001), cannot compare the result against a grep/manual baseline, cannot judge whether the contract was read or the Delivery Pattern chosen, and covers one change request rather than the three the plan requires. It also carries this session's toolchain rather than a cold one. All of that is 16d.",
-      "elapsed_seconds": 0.12,
-      "findings": [],
+      "elapsed_seconds": 0.325,
+      "findings": [
+        "cold-agent assertion failed: zero invented authoritative edges (25 guessed, 0 outside the declared evidence classes)"
+      ],
       "name": "cold-agent-change-reduced",
       "queries": 4,
       "scenario": "Add a field to the response of the task-update endpoint \u2014 a public-surface change to backend/app/routers/tasks.py.",
       "suite_version": "1.0.0",
-      "summary": "12/12 assertions, 4 queries, 0.12s"
+      "summary": "11/12 assertions, 4 queries, 0.325s"
     }
   ],
   "findings": [
     {
       "check": "hubs",
-      "message": "5 baseline(s) carry no comment saying who raised them or why: backend/app/database.py, frontend/src/components/TaskList.vue, frontend/src/components/TaskModal.vue, frontend/src/stores/tasks.js, frontend/src/views/_useTaskView.js"
+      "message": "4 baseline(s) carry no comment saying who raised them or why: frontend/src/components/TaskList.vue, frontend/src/components/TaskModal.vue, frontend/src/stores/tasks.js, frontend/src/views/_useTaskView.js"
+    },
+    {
+      "check": "hubs",
+      "message": "the summed fan-in baseline rose by 107 since the previous review"
     },
     {
       "check": "co-change",
-      "message": "backend/app/dependencies.py and backend/app/routers/auth.py changed together in 3 commits but live in be/di and be/routers"
+      "message": "docs/operations.md and ops/deploy/docker-compose.yml changed together in 8 commits but live in docs and ops"
     },
     {
       "check": "co-change",
-      "message": "docs/operations.md and ops/deploy/docker-compose.yml changed together in 3 commits but live in docs and ops"
+      "message": "docs/threat-model.md and ops/surfaces/openapi.json changed together in 7 commits but live in docs and ops"
     },
     {
       "check": "co-change",
-      "message": "frontend/index.html and frontend/src/components/AppShell.vue changed together in 3 commits but live in ops and fe/layout"
+      "message": "backend/Dockerfile and docs/operations.md changed together in 5 commits but live in ops and docs"
+    },
+    {
+      "check": "co-change",
+      "message": "backend/app/main.py and docs/threat-model.md changed together in 5 commits but live in be/app and docs"
+    },
+    {
+      "check": "co-change",
+      "message": "backend/app/main.py and rules/ledger.yaml changed together in 5 commits but live in be/app and ops"
     },
     {
       "check": "expiries",
-      "message": "SHIM-SEC-006 expires on 2026-11-25, in 15 day(s): decide now, because on that date it stops the gate"
+      "message": "SHIM-OPS-002 expires on 2026-12-31, in 9 day(s): decide now, because on that date it stops the gate"
     },
     {
       "check": "expiries",
-      "message": "WAIVER-SEC-003 expires on 2027-01-31, in 82 day(s): decide now, because on that date it stops the gate"
+      "message": "WAIVER-SEC-003 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate"
+    },
+    {
+      "check": "expiries",
+      "message": "SHIM-SEC-006 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate"
+    },
+    {
+      "check": "expiries",
+      "message": "SHIM-SEC-008 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate"
+    },
+    {
+      "check": "expiries",
+      "message": "SHIM-OPS-001 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate"
+    },
+    {
+      "check": "expiries",
+      "message": "SHIM-SEC-007 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate"
+    },
+    {
+      "check": "expiries",
+      "message": "SHIM-FE-001 expires on 2027-03-01, in 69 day(s): decide now, because on that date it stops the gate"
+    },
+    {
+      "check": "index-quality",
+      "message": "25 edge(s) carry SEMANTIC_MATCH or UNKNOWN; neither is an authoritative edge and no answer may present one as a fact"
+    },
+    {
+      "check": "cold-agent-change-reduced",
+      "message": "cold-agent assertion failed: zero invented authoritative edges (25 guessed, 0 outside the declared evidence classes)"
     }
   ],
-  "generated_at": "2026-11-10",
-  "index_revision": "27d98802ab5337419725636b273de78d6cc6e1ea",
-  "index_sources_sha256": "1650d3855eded700fb0392a7bbe25d06746143e49b838e00db2348859ce1682f",
+  "generated_at": "2026-12-22",
+  "index_revision": "1d0084cfed4a8f81f4a7dc9f8bd35f0cea27b7f0",
+  "index_sources_sha256": "da7ee08fab42262f176b1c933f9f10268e780b093aacd06cecd77773a41933e3",
   "overdue_after_days": 45,
-  "prior_reviews": 2,
+  "prior_reviews": 3,
   "repo_dirty": false,
-  "repo_revision": "27d98802ab5337419725636b273de78d6cc6e1ea",
-  "report_sha256": "30b822e385cfcb444cdf098a74641a9afdaf79d02ec07a4a282a060fe2810931",
+  "repo_revision": "5e393bccf1f17654fe8e86f0de8558a1c6468676",
+  "report_sha256": "352a85eceec5571f58fc9628c345d88d978aeb8d3c6a6c1200293d0792f7f52d",
   "result": "attention",
   "review_period_days": 31,
   "schema": 1
