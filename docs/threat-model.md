@@ -427,8 +427,11 @@ refusal with nothing going red — which is what `RULE-ARCH-004` exists to make 
 
 **There is none.** Verified 2026-08-28 by searching every file under `backend/app/` for `httpx`,
 `requests`, `urllib`, `aiohttp`, `socket`, `smtplib` and `http.client`: no import of any of them
-exists. The serving process opens no outbound connection at all. Its only outward call is the
-Taskwarrior subprocess, which reads and writes a local directory.
+exists. The serving process's only outward calls are the Taskwarrior subprocess, which reads and writes
+a local directory, and — since brief 0082, only when `TRUSTED_PROXIES` has a `dns:` entry — a name lookup
+through the event loop's resolver, bounded by five seconds. The names come from the operator's
+configuration, never from a request. Docker's resolver answers for its containers and passes a name it
+does not know on to the host's DNS server.
 
 This is the shortest section in the document and the one most likely to stop being true, so it is
 worth being precise about what holds it. `RULE-OPS-001`'s egress arm requires a timeout on an HTTP

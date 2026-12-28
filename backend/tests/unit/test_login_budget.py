@@ -822,3 +822,146 @@ def test_the_boot_says_when_the_source_tier_is_off_behind_a_proxy(
     with TestClient(main.app):
         pass
     assert any(m.startswith("TRUSTED_PROXIES is not set") for m in seen) is warned
+
+
+# --- proxies declared by name (brief 0082) ----------------------------------------------------
+
+
+class _Resolver:
+    """Stands in for the container network's DNS: name -> addresses, anything else unknown."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, **names: list[str]) -> None:
+        self.names = {name.replace("_", "-"): found for name, found in names.items()}
+        self.hang: set[str] = set()
+        resolver = self
+
+        async def getaddrinfo(_loop, host, port, **_kwargs):
+            if host in resolver.hang:
+                await asyncio.sleep(60)
+            if host not in resolver.names:
+                raise OSError("Name or service not known")
+            return [(0, 0, 0, "", (address, 0)) for address in resolver.names[host]]
+
+        monkeypatch.setattr(asyncio.BaseEventLoop, "getaddrinfo", getaddrinfo)
+
+    def refresh(self, text: str) -> None:
+        asyncio.run(rate_limit.refresh_proxy_names(text))
+
+
+class TestProxiesDeclaredByName:
+    """A deploy recreates the frontend and can move it to another address. An address in
+    TRUSTED_PROXIES then named nobody, or another application's container; a name follows."""
+
+    TEXT = "dns:traefik,dns:web"
+    CHAIN = ["198.51.100.1, 172.18.0.11"]
+
+    @pytest.fixture(autouse=True)
+    def _clean(self):
+        rate_limit.reset_all()
+        yield
+        rate_limit.reset_all()
+
+    def _source(self, peer: str, chain: list[str] | None = None) -> str | None:
+        trusted = rate_limit.trusted_networks(self.TEXT)
+        return rate_limit.source_of(peer, self.CHAIN if chain is None else chain, trusted)
+
+    def test_the_names_yield_the_client(self, monkeypatch: pytest.MonkeyPatch):
+        _Resolver(monkeypatch, traefik=["172.18.0.11"], web=["172.18.0.6"]).refresh(self.TEXT)
+        assert self._source("172.18.0.6") == "198.51.100.1"
+
+    def test_a_moved_proxy_is_followed_and_its_old_address_dropped(
+        self, monkeypatch: pytest.MonkeyPatch
+    ):
+        dns = _Resolver(monkeypatch, traefik=["172.18.0.11"], web=["172.18.0.6"])
+        dns.refresh(self.TEXT)
+        dns.names["web"] = ["172.18.0.8"]
+        dns.refresh(self.TEXT)
+        assert self._source("172.18.0.8") == "198.51.100.1"
+        assert self._source("172.18.0.6") is None
+
+    @pytest.mark.parametrize("missing", ["traefik", "web"])
+    def test_while_one_name_is_unknown_no_proxy_is_trusted(
+        self, monkeypatch: pytest.MonkeyPatch, missing
+    ):
+        """nginx known and Traefik not would count every client as Traefik."""
+        dns = _Resolver(monkeypatch, traefik=["172.18.0.11"], web=["172.18.0.6"])
+        dns.refresh(self.TEXT)
+        del dns.names[missing]
+        dns.refresh(self.TEXT)
+        assert rate_limit.trusted_networks(self.TEXT + ",10.0.0.0/8") == ()
+        assert self._source("172.18.0.6") is None
+
+    def test_before_the_first_lookup_no_proxy_is_trusted(self):
+        assert rate_limit.trusted_networks(self.TEXT) == ()
+
+    def test_a_public_answer_is_never_trusted(self, monkeypatch: pytest.MonkeyPatch):
+        _Resolver(monkeypatch, traefik=["172.18.0.11"], web=["203.0.113.7"]).refresh(self.TEXT)
+        assert rate_limit.trusted_networks(self.TEXT) == ()
+
+    def test_a_hanging_resolver_is_given_up_on(self, monkeypatch: pytest.MonkeyPatch):
+        dns = _Resolver(monkeypatch, traefik=["172.18.0.11"], web=["172.18.0.6"])
+        dns.refresh(self.TEXT)
+        dns.hang.add("web")
+        monkeypatch.setattr(rate_limit, "NAME_TIMEOUT_SECONDS", 0.05)
+        dns.refresh(self.TEXT)
+        assert rate_limit.trusted_networks(self.TEXT) == ()
+
+    def test_a_name_that_stays_unknown_is_logged_once(self, monkeypatch: pytest.MonkeyPatch):
+        seen: list[str] = []
+        clock = [1000.0]
+        monkeypatch.setattr(rate_limit, "_now", lambda: clock[0])
+        monkeypatch.setattr(rate_limit.logger, "warning", lambda msg, *a, **k: seen.append(msg))
+        dns = _Resolver(monkeypatch, traefik=["172.18.0.11"])
+        dns.refresh(self.TEXT)
+        assert seen == [], "the frontend is always unknown for the first seconds of a deploy"
+        for _ in range(3):
+            clock[0] += rate_limit.NAME_GRACE_SECONDS
+            dns.refresh(self.TEXT)
+        assert len(seen) == 1
+
+    def test_only_the_prefix_makes_a_name(self):
+        text = "172.18.0.300, nonsense, dns:, dns:a b, dns:web, 172.18.0.2"
+        assert rate_limit.proxy_names(text) == ("web",)
+        assert rate_limit.declared_proxies(text) == 2
+        assert rate_limit.rejected_proxy_entries(text) == 4
+
+    def test_the_running_app_looks_the_names_up(
+        self, isolated_storage, monkeypatch: pytest.MonkeyPatch
+    ):
+        """The wiring: the lifespan starts the watch, and a later lookup follows a move."""
+        import time
+
+        from fastapi.testclient import TestClient
+
+        from app.main import app
+
+        dns = _Resolver(monkeypatch, traefik=["172.18.0.11"], web=["172.18.0.6"])
+        monkeypatch.setattr(settings, "trusted_proxies", self.TEXT)
+        monkeypatch.setattr(rate_limit, "NAME_INTERVAL_SECONDS", 0.01)
+
+        def wait_for(address: str) -> None:
+            deadline = time.monotonic() + 5
+            while address not in map(str, rate_limit.trusted_networks(self.TEXT)):
+                assert time.monotonic() < deadline, f"{address} was never trusted"
+                time.sleep(0.01)
+
+        with TestClient(app):
+            wait_for("172.18.0.6/32")
+            dns.names["web"] = ["172.18.0.8"]
+            wait_for("172.18.0.8/32")
+
+
+class TestAMovedOuterProxyIsNotOneSourceForEveryone:
+    """With nginx still trusted and Traefik at a new address, the walk stopped at Traefik and
+    30 wrong logins from anybody locked every account's password login."""
+
+    NGINX, TRAEFIK_NOW = "172.18.0.6", "172.18.0.12"
+
+    def test_it_has_no_source_key(self):
+        trusted = rate_limit.trusted_networks(f"172.18.0.11,{self.NGINX}")
+        chain = [f"198.51.100.1, {self.TRAEFIK_NOW}"]
+        assert rate_limit.source_of(self.NGINX, chain, trusted) is None
+
+    def test_a_private_client_directly_behind_the_proxy_is_still_counted(self):
+        trusted = rate_limit.trusted_networks(self.NGINX)
+        assert rate_limit.source_of(self.NGINX, ["192.168.1.5"], trusted) == "192.168.1.5"

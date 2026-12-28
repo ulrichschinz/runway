@@ -38,8 +38,9 @@ class Settings(BaseSettings):
     # beyond that is refused (429), never made room for by forgetting an old one.
     login_rate_max_keys: int = 10000
     # Comma-separated addresses or CIDR networks of the proxies in front of the backend whose
-    # X-Forwarded-For is believed. Empty: none is, and the socket peer is the source. A
-    # malformed entry, or a network of prefix length 0, is ignored and reported at startup.
+    # X-Forwarded-For is believed; `dns:<container name>` follows a container whose address changes
+    # (brief 0082). Empty: none is, and the socket peer is the source. A malformed entry, or a
+    # network of prefix length 0, is ignored and reported at startup.
     trusted_proxies: str = ""
     # Which Taskwarrior directory layout is served (ADR 0043, finding SEC-001). `compat` serves
     # an account not yet migrated from DATA_ROOT/<username>/ when that name is one safe path
