@@ -1,17 +1,13 @@
 # Session handoff — where we are, and how to go on
 
-## Now — 2026-12-28: continue here
+## Now — 2026-12-30: continue here
 
-**Next step: [PR #128](https://github.com/ulrichschinz/runway/pull/128)**, branch `security/proxies-by-name`
-([brief 0082](../briefs/0082-a-proxy-is-trusted-by-its-name.md)). `gh pr view 128` says how far it is.
+**Next step: the exceptions that expire on 2027-01-31** — `SHIM-SEC-006`, `SHIM-SEC-008` and `WAIVER-SEC-003`.
+From that date the gate is red and blocks every deploy until each one is closed or re-approved. What each one
+needs is in its own entry in `rules/shims.yaml` and `rules/waivers.yaml`. Legacy API keys are refused from
+**2027-01-15**, so every client needs a new key before then.
 
-1. Not merged yet: wait for `verify` to be green, then **ask Uli before merging**. A merge to `main` deploys
-   to production. Every merge needs his word in chat.
-2. Merged and the deploy is green, not before: in `/opt/services/runway/.env` on the host set
-   `TRUSTED_PROXIES=dns:traefik-traefik-1,dns:runway-frontend-1` and restart the backend, also only with his
-   word ([docs/operations.md](../operations.md#the-login-budget), steps 2 and 3). Then check that the log has
-   neither `undeclared proxy` nor `no private address`.
-3. Both done: replace this section with the next step.
+A merge to `main` deploys to production: **ask Uli before merging**, every merge needs his word in chat.
 
 **Running, nothing to do before the date**
 
