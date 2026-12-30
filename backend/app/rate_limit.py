@@ -28,7 +28,9 @@ cancelled request — as a failure. A refused attempt costs no lookup and no KDF
   put every client behind it into one budget any one of them could exhaust (review R2). With
   `TRUSTED_PROXIES` set, a proxy-shaped peer that is not listed but sends `X-Forwarded-For` is a
   proxy that moved (a recreated container) and gets no source key either, with a WARNING at most
-  once per window (review R9).
+  once per window (review R9). A chain that stops at such an address with more hops behind it is
+  the same case one proxy further out. A `dns:<name>` entry follows a proxy by its container name
+  (brief 0082); while a declared name has no address, no proxy is trusted.
 - *global* — one key: the emergency brake on the KDF work failed verifications cause, sized
   from the measured cost of one (docs/security.md), against a spray from everywhere.
 
@@ -59,9 +61,11 @@ not a follow-up. It reads files; it does not watch a running host.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import ipaddress
 import logging
+import re
 import threading
 import time
 import unicodedata
@@ -332,9 +336,12 @@ def key_count(tier: str | None = None) -> int:
 def reset_all() -> None:
     """Test seam. Module state outlives a TestClient, so a suite that logs in repeatedly
     would otherwise trip the limiter in whichever test happened to run tenth."""
-    global _last_sweep, _swept, _drift_warned_at
+    global _last_sweep, _swept, _drift_warned_at, _resolved
     with _lock:
         _drift_warned_at = None
+        _resolved = {}
+        _unresolved_since.clear()
+        _unresolved_warned.clear()
         for buckets in _store.values():
             buckets.clear()
         _capacity.clear()
@@ -345,9 +352,89 @@ def reset_all() -> None:
 # --- the source ------------------------------------------------------------------------------
 
 
+# `dns:traefik-traefik-1`: a proxy declared by the name it has on the container network. The prefix
+# is required, so a mistyped address stays a malformed entry instead of becoming a name.
+_DNS_ENTRY = re.compile(r"dns:([A-Za-z0-9][A-Za-z0-9_.-]{0,252})")
+# How often the declared names are looked up, how long one lookup may take, and how long a name
+# may stay without an address before the log says so. The frontend starts only after the backend
+# is healthy, so on every deploy its name is unknown for the first seconds.
+NAME_INTERVAL_SECONDS = 15.0
+NAME_TIMEOUT_SECONDS = 5.0
+NAME_GRACE_SECONDS = 120.0
+
+# name -> its addresses at the last lookup; a name that did not resolve is absent. Replaced
+# whole, never edited, so a request reads one consistent lookup.
+_resolved: dict[str, tuple[Network, ...]] = {}
+_unresolved_since: dict[str, float] = {}
+_unresolved_warned: set[str] = set()
+
+
+def proxy_names(text: str) -> tuple[str, ...]:
+    """The names `TRUSTED_PROXIES` declares with `dns:`, each once, in order."""
+    matches = (_DNS_ENTRY.fullmatch(part.strip()) for part in text.split(","))
+    return tuple(dict.fromkeys(m.group(1) for m in matches if m))
+
+
+async def _lookup(name: str) -> tuple[Network, ...]:
+    """The private addresses `name` has now; empty when there is none. A public address is
+    dropped: a proxy on the container network has none, so it is a wrong name or a foreign
+    resolver's answer, and it must not become a trusted hop."""
+    try:
+        found = await asyncio.wait_for(
+            asyncio.get_running_loop().getaddrinfo(name, None), timeout=NAME_TIMEOUT_SECONDS
+        )
+    except (OSError, UnicodeError, TimeoutError):
+        return ()
+    addresses = {_address(str(info[4][0])) for info in found}
+    return tuple(ipaddress.ip_network(a) for a in addresses if a is not None and proxy_shaped(a))
+
+
+async def refresh_proxy_names(text: str) -> None:
+    """Look every declared name up once. A name that no longer resolves loses its old address:
+    the container network may already have given that address to another container."""
+    global _resolved
+    names = proxy_names(text)
+    found = dict(zip(names, await asyncio.gather(*map(_lookup, names)), strict=True))
+    _resolved = {name: networks for name, networks in found.items() if networks}
+    now = _now()
+    for name in names:
+        if name in _resolved:
+            _unresolved_since.pop(name, None)
+            _unresolved_warned.discard(name)
+            continue
+        since = _unresolved_since.setdefault(name, now)
+        if now - since >= NAME_GRACE_SECONDS and name not in _unresolved_warned:
+            _unresolved_warned.add(name)
+            logger.warning(
+                "a proxy name in TRUSTED_PROXIES has no private address: no proxy is trusted and "
+                "the login source budget is off until it resolves (see docs/operations.md, The "
+                "login budget)",
+                extra={"proxy_name": name},
+            )
+
+
+async def watch_proxy_names(interval: float | None = None) -> None:
+    """Refresh the declared names until cancelled (the lifespan cancels it at shutdown)."""
+    while True:
+        await refresh_proxy_names(settings.trusted_proxies)
+        await asyncio.sleep(NAME_INTERVAL_SECONDS if interval is None else interval)
+
+
 def trusted_networks(text: str) -> tuple[Network, ...]:
     """`TRUSTED_PROXIES` as networks. An entry that does not parse is skipped, and so is any
-    network of prefix length 0: a mistake here must trust fewer hops, never every hop."""
+    network of prefix length 0: a mistake here must trust fewer hops, never every hop.
+
+    While any declared name has no address, the answer is empty. Trusting the rest would be worse
+    than trusting none: with nginx known and Traefik not, the walk would stop at Traefik's address
+    and count every client as that one source."""
+    resolved = _resolved
+    names = proxy_names(text)
+    if any(name not in resolved for name in names):
+        return ()
+    return (*_declared_networks(text), *(net for name in names for net in resolved[name]))
+
+
+def _declared_networks(text: str) -> tuple[Network, ...]:
     networks: list[Network] = []
     for entry in text.split(","):
         entry = entry.strip()
@@ -363,10 +450,15 @@ def trusted_networks(text: str) -> tuple[Network, ...]:
     return tuple(networks)
 
 
+def declared_proxies(text: str) -> int:
+    """How many `TRUSTED_PROXIES` entries are usable, addresses and names — for the boot line."""
+    names = sum(bool(_DNS_ENTRY.fullmatch(part.strip())) for part in text.split(","))
+    return len(_declared_networks(text)) + names
+
+
 def rejected_proxy_entries(text: str) -> int:
-    """How many `TRUSTED_PROXIES` entries `trusted_networks` skipped — for the boot line."""
-    entries = [e for e in (part.strip() for part in text.split(",")) if e]
-    return len(entries) - len(trusted_networks(text))
+    """How many `TRUSTED_PROXIES` entries are neither — for the boot line."""
+    return sum(bool(part.strip()) for part in text.split(",")) - declared_proxies(text)
 
 
 def _address(text: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
@@ -453,6 +545,8 @@ def source_of(
     declared, and its address would make every client behind it one budget (review R2). With
     trusted proxies configured, a proxy-shaped peer that is not one of them but forwards a chain
     is a declared proxy that came back at another address (review R9): None too, and a warning.
+    So is a proxy-shaped hop the walk stops at with more of the chain to its left (brief 0082):
+    it forwarded for somebody, and counting it would make everybody behind it one source.
     """
     if peer is None:
         return UNKNOWN_SOURCE
@@ -467,11 +561,14 @@ def source_of(
             _warn_undeclared_proxy()
             return None
         return _key_of(current)
-    for hop in reversed(hops):
+    for left, hop in reversed(list(enumerate(hops))):
         address = _address(hop)
         if address is None:
             return UNPARSEABLE_SOURCE
         current = address
         if not _is_trusted(address, trusted):
+            if left and proxy_shaped(address):
+                _warn_undeclared_proxy()
+                return None
             break
     return _key_of(current)

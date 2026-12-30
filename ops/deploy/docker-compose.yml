@@ -122,7 +122,8 @@ services:
       # Brief 0069: the proxies whose X-Forwarded-For the login limiter believes. Empty (the
       # default) believes none; nginx's address is then not counted as a source at all (it
       # would be one budget for everybody), so only the account and global budgets apply.
-      # Set in the host .env, before the deploy; see docs/operations.md.
+      # Set in the host .env as dns:<container name> entries, which survive a recreate (brief
+      # 0082); see docs/operations.md.
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
       # The login budget (brief 0069). Listed so a value in the host .env reaches the container;
       # each default is the Settings default, because an empty value would not parse and the

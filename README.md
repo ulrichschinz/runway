@@ -133,6 +133,9 @@ AUDIT_DB_WARN_BYTES=104857600
 # or private peer — a proxy nobody declared — is not counted as a source at all, so only the
 # per-username and total budgets apply (a startup WARNING says so). Set it before deploying.
 # A malformed entry, or 0.0.0.0/0, is ignored and reported at startup. See docs/operations.md.
+# An entry may also be dns:<container name>: its private addresses are looked up every 15 seconds,
+# so it survives a recreated container. While a declared name has no address, no proxy is trusted.
+# Example: TRUSTED_PROXIES=dns:traefik-traefik-1,dns:runway-frontend-1
 TRUSTED_PROXIES=
 
 # Deprecated, and no longer a choice: tokens are always signed and verified with HS256 (ADR 0046).

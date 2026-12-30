@@ -347,7 +347,12 @@ answers **429** with `Retry-After` when any of them is full:
   proxy-shaped peer that is not listed but sends `X-Forwarded-For` gets no source key either: it is
   a declared proxy that came back at another address after a recreate, and counting it would be the
   same one-budget-for-everybody failure. The backend logs a `WARNING` (`login request from an
-  undeclared proxy`) at most once per window, without the address (brief 0069, R9).
+  undeclared proxy`) at most once per window, without the address (brief 0069, R9). The same holds one
+  proxy further out: a private hop with more of the chain to its left is a proxy that moved. An entry
+  `dns:<container name>` follows a proxy instead of naming an address (brief 0082): it is looked up every
+  15 seconds, only private answers count, an old address is dropped at the next lookup, and while any
+  declared name has no address **no** proxy is trusted. Whoever controls the container network's names
+  therefore decides whose `X-Forwarded-For` is believed; that is the Docker host's operator.
 - **The global brake's size.** One failed verification (then Argon2id + bcrypt) measured 0.26 s on the
   development machine, and it runs on the event loop. 300 failures per 300 s window was therefore
   about a quarter of the loop (since brief 0079 a failure is one Argon2id verification, about 0.08 s

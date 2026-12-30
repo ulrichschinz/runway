@@ -1,5 +1,34 @@
 # Session handoff — where we are, and how to go on
 
+## Now — 2026-12-28: continue here
+
+**Next step: [PR #128](https://github.com/ulrichschinz/runway/pull/128)**, branch `security/proxies-by-name`
+([brief 0082](../briefs/0082-a-proxy-is-trusted-by-its-name.md)). `gh pr view 128` says how far it is.
+
+1. Not merged yet: wait for `verify` to be green, then **ask Uli before merging**. A merge to `main` deploys
+   to production. Every merge needs his word in chat.
+2. Merged and the deploy is green, not before: in `/opt/services/runway/.env` on the host set
+   `TRUSTED_PROXIES=dns:traefik-traefik-1,dns:runway-frontend-1` and restart the backend, also only with his
+   word ([docs/operations.md](../operations.md#the-login-budget), steps 2 and 3). Then check that the log has
+   neither `undeclared proxy` nor `no private address`.
+3. Both done: replace this section with the next step.
+
+**Running, nothing to do before the date**
+
+- `TASK_STORAGE_MODE=strict` runs in production since 2026-12-22. From **2027-01-06**: count the
+  `storage.refused` audit rows since then. None: the last condition of `SHIM-SEC-007` is met (the restore from
+  a backup was done on 2026-12-28), and the contract step can be its own change. The shim expires 2027-02-28.
+- The monthly decay review runs on the 1st and opens an issue with a link. Open the pull request from it,
+  merge it when green, close the issue ([ADR 0030](../adr/0030-the-decay-review.md)).
+
+**Everything else** is not listed here, because a copy goes stale: tasks and deadlines are in runway (project
+`agentic-reach`, search `runway`), dated exceptions in `rules/shims.yaml` and `rules/waivers.yaml`, features and
+bugs in the GitHub issues.
+
+---
+
+## Older handoff
+
 **Snapshot taken 2026-09-19 on `main`, at `eaf2abb`.** This file is a
 *dated handoff*, not a source of truth. Everything in it can drift; §1 tells you how to re-establish the
 real state in about twenty seconds. When they disagree, the commands win — this programme has now found

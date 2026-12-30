@@ -1158,29 +1158,31 @@ spray is bounded only by the account budget per name and the global brake (300 f
 after which every account's password login is refused for as long as the spray continues). Counting nginx's
 address instead would have let any one client lock every account out with 30 wrong logins. To set it:
 
-1. On the host, list the network's members: `sudo docker network inspect traefik-public --format
-   '{{range .Containers}}{{.Name}} {{.IPv4Address}}{{"\n"}}{{end}}'`. Note the Traefik container's address
-   and the runway frontend's (nginx). Container addresses on a user-defined network can change on recreate;
-   if the network has a fixed subnet you may list the subnet instead, **but then every container on that
-   network is trusted to write `X-Forwarded-For`** — only do that if nothing else on it accepts traffic you
-   do not control. **When a listed address drifts** (every merge recreates the frontend), nginx arrives
-   from a private address that is not listed. The backend then does not count it as a source at all — the
-   source tier is off again, as with `TRUSTED_PROXIES` unset, and a spray is bounded by the account
-   budget and the global brake — and logs a `WARNING` `login request from an undeclared proxy` at most
-   once per window. Counting it would have made every client one budget of 30. After each deploy, check
-   the log for that line (`sudo docker compose logs backend | grep 'undeclared proxy'`); if it is there,
-   repeat this step with the new address.
-2. Add `TRUSTED_PROXIES=<traefik address>,<nginx address>` (or the subnet) to `/opt/services/runway/.env`.
-   The deploy compose passes it through (`TRUSTED_PROXIES=${TRUSTED_PROXIES:-}`).
+1. On the host, read the two container names: `sudo docker ps --format '{{.Names}}'` — Traefik's and the
+   runway frontend's (nginx). Declare them **by name** (brief 0082): every merge recreates the frontend, and
+   its address can then change or go to another application's container, which a listed address would trust.
+   The backend looks each name up at boot and every 15 seconds. Do not list the network's subnet: every
+   container on it could then write `X-Forwarded-For`.
+2. Set `TRUSTED_PROXIES=dns:traefik-traefik-1,dns:runway-frontend-1` in `/opt/services/runway/.env`.
+   The deploy compose passes it through (`TRUSTED_PROXIES=${TRUSTED_PROXIES:-}`). Plain addresses still work.
 3. `sudo docker compose up -d backend`, then check the boot line: `startup complete` carries
    `login_trusted_proxies` (how many entries were accepted), and an ignored entry logs an `ERROR`
    `TRUSTED_PROXIES entries ignored`.
+   **After a deploy, check that both warnings are absent** (`sudo docker compose logs backend | grep -E
+   'undeclared proxy|no private address'`). `undeclared proxy`: a proxy arrived from an address that is not
+   declared. `no private address`: a declared name has not resolved for two minutes — a renamed container
+   or a typing error. In both cases the source tier is off for that traffic and a spray is bounded by the
+   account budget and the global brake; correct the names. For up to 15 seconds after a proxy moves the
+   first one is normal.
 4. Confirm Traefik sets `X-Forwarded-For` to the client address and does not forward a client's own
    (`forwardedHeaders.insecure` off, no `trustedIPs` for the internet) — that is Traefik's configuration,
    outside this repository.
 
 A wrong value fails safe in one direction only: an address that is not a proxy is never trusted unless
 listed, but a listed address is believed. Rolling back to an image before brief 0069 ignores the variable.
+An image before brief 0082 ignores `dns:` entries, logs `TRUSTED_PROXIES entries ignored` and runs without the
+source tier: when rolling back that far, list the addresses for as long as it runs. For the same reason switch
+the `.env` to names only **after** the deploy that ships brief 0082.
 
 **Recovery after a suspected credential compromise** needs both credentials: a password change (or the
 `auth_version` bump in *Ending sessions*) ends JWT sessions, and *Ending API keys* ends the

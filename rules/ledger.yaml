@@ -1604,7 +1604,9 @@ residual_risks:
       The application makes NO network egress, and nothing keeps it that way. Verified
       2026-08-28: no import of httpx, requests, urllib, aiohttp, http.client, socket or
       smtplib appears anywhere under backend/app/, so the only outward call the serving
-      process makes is the Taskwarrior subprocess. That absence is what the egress half of
+      process makes is the Taskwarrior subprocess — and, since brief 0082, the lookup of the
+      proxy names the operator declares as `dns:` in TRUSTED_PROXIES, through the event loop's
+      getaddrinfo with a five-second bound in backend/app/rate_limit.py. That absence is what the egress half of
       the threat model rests on, and it is an observation about today's tree rather than an
       invariant. Nothing forbids the first egress call and nothing announces it: httpx is
       already installed as a transitive dependency of mcp, so adding one is an import away.

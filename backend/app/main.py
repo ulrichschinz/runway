@@ -59,16 +59,24 @@ async def lifespan(app: FastAPI):
     rejected = rate_limit.rejected_proxy_entries(settings.trusted_proxies)
     if rejected:
         logger.error(
-            "TRUSTED_PROXIES entries ignored: not an address or network, or prefix length 0",
+            "TRUSTED_PROXIES entries ignored: not an address, network or dns:<name>, or prefix "
+            "length 0",
             extra={"ignored_entries": rejected},
         )
-    if not rate_limit.trusted_networks(settings.trusted_proxies):
+    if not rate_limit.declared_proxies(settings.trusted_proxies):
         # Brief 0069, R2: behind an undeclared proxy every login arrives from the proxy's
         # address. Such a peer is not counted as a source, so the source tier is off for it
         # and only the account and global budgets apply until TRUSTED_PROXIES is set.
         logger.warning(
             "TRUSTED_PROXIES is not set: the login source budget does not apply to "
             "loopback or private peers (a proxy); see docs/operations.md, The login budget"
+        )
+    # Brief 0082: proxies declared as dns:<name> are looked up now and again every few seconds, in
+    # the background — a slow resolver must not hold up the boot. Nothing declared, nothing runs.
+    watches = [size_watch]
+    if rate_limit.proxy_names(settings.trusted_proxies):
+        watches.append(
+            asyncio.create_task(rate_limit.watch_proxy_names(), name="rate_limit.watch_proxy_names")
         )
     # WAIVER-SEC-003 (ADR 0044 Decision 6): a cutoff the setting tried to push later, or could
     # not parse, is not applied — the default is. Said once, at the boot that ignores it.
@@ -83,7 +91,7 @@ async def lifespan(app: FastAPI):
             "log_level": resolve_level(),
             "registration_seed": settings.allow_registration,
             "task_storage_mode": task_storage.storage_mode(),
-            "login_trusted_proxies": len(rate_limit.trusted_networks(settings.trusted_proxies)),
+            "login_trusted_proxies": rate_limit.declared_proxies(settings.trusted_proxies),
             "legacy_key_cutoff": datetime.fromtimestamp(legacy_cutoff(), UTC).date().isoformat(),
             "mcp_max_inflight": settings.mcp_max_inflight,
             "mcp_source_max_inflight": settings.mcp_source_max_inflight,
@@ -93,9 +101,10 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
-        size_watch.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await size_watch
+        for watch in watches:
+            watch.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await watch
         # Refusals counted but not yet written (brief 0073, second review) are not lost at a stop.
         audit.flush_refusals(everything=True)
 
