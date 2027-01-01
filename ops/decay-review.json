@@ -1,8 +1,9 @@
 {
   "ci": {
-    "absent_reason": "run outside CI; GITHUB_RUN_ID is unset (see RISK-GOV-004)",
-    "run_id": null,
-    "url": null
+    "absent_reason": null,
+    "attempt": "1",
+    "run_id": "53125697808",
+    "url": "https://github.com/ulrichschinz/runway/actions/runs/53125697808"
   },
   "executed_checks": [
     {
@@ -26,8 +27,8 @@
         "current": 2,
         "delta": 0,
         "previous": 2,
-        "prior_reviews": 3,
-        "since": "2026-11-10"
+        "prior_reviews": 4,
+        "since": "2026-12-22"
       }
     },
     {
@@ -178,37 +179,36 @@
         }
       ],
       "findings": [
-        "4 baseline(s) carry no comment saying who raised them or why: frontend/src/components/TaskList.vue, frontend/src/components/TaskModal.vue, frontend/src/stores/tasks.js, frontend/src/views/_useTaskView.js",
-        "the summed fan-in baseline rose by 107 since the previous review"
+        "4 baseline(s) carry no comment saying who raised them or why: frontend/src/components/TaskList.vue, frontend/src/components/TaskModal.vue, frontend/src/stores/tasks.js, frontend/src/views/_useTaskView.js"
       ],
       "name": "hubs",
       "regressions": [],
       "summary": "22 baseline(s), 0 machine-raised, 4 unattributed, 0 over baseline",
       "trend": {
         "current": 147,
-        "delta": 107,
-        "previous": 40,
-        "prior_reviews": 3,
-        "since": "2026-11-10"
+        "delta": 0,
+        "previous": 147,
+        "prior_reviews": 4,
+        "since": "2026-12-22"
       }
     },
     {
       "commit_cap": 15,
-      "commits_considered": 90,
-      "commits_in_window": 204,
+      "commits_considered": 97,
+      "commits_in_window": 215,
       "does_not_cover": "co-change is correlation over commits, and this repository's commits are plan steps. It cannot distinguish two files that belong together from two files that were edited on the same afternoon, and it says nothing at all about files that change rarely.",
       "findings": [
-        "docs/operations.md and ops/deploy/docker-compose.yml changed together in 8 commits but live in docs and ops",
+        "docs/operations.md and ops/deploy/docker-compose.yml changed together in 10 commits but live in docs and ops",
+        "docs/threat-model.md and ops/deploy/docker-compose.yml changed together in 7 commits but live in docs and ops",
         "docs/threat-model.md and ops/surfaces/openapi.json changed together in 7 commits but live in docs and ops",
-        "backend/Dockerfile and docs/operations.md changed together in 5 commits but live in ops and docs",
-        "backend/app/main.py and docs/threat-model.md changed together in 5 commits but live in be/app and docs",
-        "backend/app/main.py and rules/ledger.yaml changed together in 5 commits but live in be/app and ops"
+        "backend/app/main.py and docs/threat-model.md changed together in 6 commits but live in be/app and docs",
+        "backend/app/main.py and rules/ledger.yaml changed together in 6 commits but live in be/app and ops"
       ],
       "min_commits": 3,
       "name": "co-change",
       "pairs": [
         {
-          "commits": 15,
+          "commits": 17,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
             "docs/operations.md",
@@ -220,7 +220,7 @@
           ]
         },
         {
-          "commits": 10,
+          "commits": 12,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
             "docs/threat-model.md",
@@ -232,11 +232,11 @@
           ]
         },
         {
-          "commits": 8,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "commits": 10,
+          "explained_by": null,
           "files": [
-            "README.md",
-            "rules/ledger.yaml"
+            "docs/operations.md",
+            "ops/deploy/docker-compose.yml"
           ],
           "units": [
             "docs",
@@ -244,11 +244,11 @@
           ]
         },
         {
-          "commits": 8,
-          "explained_by": null,
+          "commits": 9,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
-            "docs/operations.md",
-            "ops/deploy/docker-compose.yml"
+            "README.md",
+            "rules/ledger.yaml"
           ],
           "units": [
             "docs",
@@ -283,6 +283,18 @@
           "commits": 7,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
+            "docs/operations.md",
+            "tools/fixtures/negative.sh"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 7,
+          "explained_by": "the meta-rule and the task-interface agreement rules",
+          "files": [
             "docs/plan/STATUS.md",
             "rules/ledger.yaml"
           ],
@@ -297,6 +309,18 @@
           "files": [
             "docs/task-interface.md",
             "tools/fixtures/negative.sh"
+          ],
+          "units": [
+            "docs",
+            "ops"
+          ]
+        },
+        {
+          "commits": 7,
+          "explained_by": null,
+          "files": [
+            "docs/threat-model.md",
+            "ops/deploy/docker-compose.yml"
           ],
           "units": [
             "docs",
@@ -329,14 +353,50 @@
         },
         {
           "commits": 6,
+          "explained_by": null,
+          "files": [
+            "backend/app/main.py",
+            "docs/threat-model.md"
+          ],
+          "units": [
+            "be/app",
+            "docs"
+          ]
+        },
+        {
+          "commits": 6,
+          "explained_by": null,
+          "files": [
+            "backend/app/main.py",
+            "rules/ledger.yaml"
+          ],
+          "units": [
+            "be/app",
+            "ops"
+          ]
+        },
+        {
+          "commits": 6,
           "explained_by": "the meta-rule and the task-interface agreement rules",
           "files": [
-            "docs/operations.md",
-            "tools/fixtures/negative.sh"
+            "docs/security.md",
+            "rules/ledger.yaml"
           ],
           "units": [
             "docs",
             "ops"
+          ]
+        },
+        {
+          "commits": 5,
+          "explained_by": null,
+          "files": [
+            "README.md",
+            "backend/app/main.py"
+          ],
+          "units": [
+            "docs",
+            "be/app"
           ]
         },
         {
@@ -355,12 +415,12 @@
           "commits": 5,
           "explained_by": null,
           "files": [
-            "backend/app/main.py",
-            "docs/threat-model.md"
+            "backend/app/config.py",
+            "backend/app/main.py"
           ],
           "units": [
-            "be/app",
-            "docs"
+            "be/leaves",
+            "be/app"
           ]
         },
         {
@@ -368,11 +428,11 @@
           "explained_by": null,
           "files": [
             "backend/app/main.py",
-            "rules/ledger.yaml"
+            "docs/operations.md"
           ],
           "units": [
             "be/app",
-            "ops"
+            "docs"
           ]
         },
         {
@@ -386,135 +446,67 @@
             "be/leaves",
             "ops"
           ]
-        },
-        {
-          "commits": 5,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "docs/security.md",
-            "rules/ledger.yaml"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 5,
-          "explained_by": "the meta-rule and the task-interface agreement rules",
-          "files": [
-            "docs/security.md",
-            "rules/route-guards.toml"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 5,
-          "explained_by": null,
-          "files": [
-            "docs/threat-model.md",
-            "ops/deploy/docker-compose.yml"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
-        },
-        {
-          "commits": 4,
-          "explained_by": null,
-          "files": [
-            "README.md",
-            "backend/app/main.py"
-          ],
-          "units": [
-            "docs",
-            "be/app"
-          ]
-        },
-        {
-          "commits": 4,
-          "explained_by": null,
-          "files": [
-            "README.md",
-            "ops/surfaces/openapi.json"
-          ],
-          "units": [
-            "docs",
-            "ops"
-          ]
         }
       ],
-      "summary": "67 cross-unit pair(s) at >= 3 commits, 42 of them not explained by a declared coupling",
+      "summary": "88 cross-unit pair(s) at >= 3 commits, 55 of them not explained by a declared coupling",
       "window_days": 365
     },
     {
       "does_not_cover": "an exception that was never written down. Nothing detects a decision that was made and not registered; that is what the registers are for.",
       "findings": [
-        "SHIM-OPS-002 expires on 2026-12-31, in 9 day(s): decide now, because on that date it stops the gate",
-        "WAIVER-SEC-003 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate",
-        "SHIM-SEC-006 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate",
-        "SHIM-SEC-008 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate",
-        "SHIM-OPS-001 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate",
-        "SHIM-SEC-007 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate",
-        "SHIM-FE-001 expires on 2027-03-01, in 69 day(s): decide now, because on that date it stops the gate"
+        "WAIVER-SEC-003 expires on 2027-01-31, in 30 day(s): decide now, because on that date it stops the gate",
+        "SHIM-SEC-006 expires on 2027-01-31, in 30 day(s): decide now, because on that date it stops the gate",
+        "SHIM-SEC-008 expires on 2027-01-31, in 30 day(s): decide now, because on that date it stops the gate",
+        "SHIM-OPS-001 expires on 2027-02-28, in 58 day(s): decide now, because on that date it stops the gate",
+        "SHIM-SEC-007 expires on 2027-02-28, in 58 day(s): decide now, because on that date it stops the gate",
+        "SHIM-FE-001 expires on 2027-03-01, in 59 day(s): decide now, because on that date it stops the gate"
       ],
       "horizon_days": 93,
       "inventory": [
         {
-          "days": 9,
-          "expires": "2026-12-31",
-          "id": "SHIM-OPS-002",
-          "kind": "shim",
-          "owner": "maintainer"
-        },
-        {
-          "days": 40,
+          "days": 30,
           "expires": "2027-01-31",
           "id": "WAIVER-SEC-003",
           "kind": "waiver",
           "owner": "maintainer"
         },
         {
-          "days": 40,
+          "days": 30,
           "expires": "2027-01-31",
           "id": "SHIM-SEC-006",
           "kind": "shim",
           "owner": "maintainer"
         },
         {
-          "days": 40,
+          "days": 30,
           "expires": "2027-01-31",
           "id": "SHIM-SEC-008",
           "kind": "shim",
           "owner": "maintainer"
         },
         {
-          "days": 68,
+          "days": 58,
           "expires": "2027-02-28",
           "id": "SHIM-OPS-001",
           "kind": "shim",
           "owner": "maintainer"
         },
         {
-          "days": 68,
+          "days": 58,
           "expires": "2027-02-28",
           "id": "SHIM-SEC-007",
           "kind": "shim",
           "owner": "maintainer"
         },
         {
-          "days": 69,
+          "days": 59,
           "expires": "2027-03-01",
           "id": "SHIM-FE-001",
           "kind": "shim",
           "owner": "maintainer"
         },
         {
-          "days": 160,
+          "days": 150,
           "expires": "2027-05-31",
           "id": "SHIM-SEC-010",
           "kind": "shim",
@@ -532,7 +524,7 @@
         "WAIVER-SEC-002",
         "WAIVER-SEC-001"
       ],
-      "summary": "8 dated exception(s): 0 expired, 7 inside the 93-day horizon"
+      "summary": "7 dated exception(s): 0 expired, 6 inside the 93-day horizon"
     },
     {
       "blind_spots": [
@@ -546,29 +538,29 @@
       ],
       "counts": {
         "blind_spots": 7,
-        "edges": 3499,
-        "files": 1375,
-        "nodes": 2109
+        "edges": 3518,
+        "files": 1377,
+        "nodes": 2117
       },
       "does_not_cover": "whether the extractors are right. Every number here is produced by the thing being measured; RULE-IDX-003's qualification suite is what tests the extractors against known answers, and a drift both would share is invisible to both.",
       "edge_evidence_classes": {
         "CONFIG_CONFIRMED": 131,
-        "CONTRACT_DECLARED": 1420,
-        "STATIC_CONFIRMED": 1923,
+        "CONTRACT_DECLARED": 1422,
+        "STATIC_CONFIRMED": 1940,
         "UNKNOWN": 25
       },
       "edge_kinds": {
-        "CALLS": 570,
-        "DEFINES": 427,
+        "CALLS": 580,
+        "DEFINES": 433,
         "DEPENDS_ON": 30,
         "DERIVES_TOOL": 43,
         "EXPOSES": 43,
         "GOVERNED_BY": 207,
         "IMPORTS": 572,
         "INJECTS": 85,
-        "OWNS": 1375,
+        "OWNS": 1377,
         "RUNS": 2,
-        "TESTED_BY": 145
+        "TESTED_BY": 146
       },
       "findings": [
         "25 edge(s) carry SEMANTIC_MATCH or UNKNOWN; neither is an authoritative edge and no answer may present one as a fact"
@@ -578,10 +570,10 @@
       "node_evidence_classes": {
         "CONFIG_CONFIRMED": 57,
         "CONTRACT_DECLARED": 162,
-        "STATIC_CONFIRMED": 1890
+        "STATIC_CONFIRMED": 1898
       },
       "schema_version": "1.0.0",
-      "summary": "2109 nodes, 3499 edges, 1375 files, 7 blind spots, index current",
+      "summary": "2117 nodes, 3518 edges, 1377 files, 7 blind spots, index current",
       "unowned_tracked_files": []
     },
     {
@@ -593,7 +585,7 @@
         },
         {
           "assertion": "every answer carries an index revision and a freshness verdict",
-          "detail": "index_revision=1d0084cf freshness=current",
+          "detail": "index_revision=ad66589b freshness=current",
           "passed": true
         },
         {
@@ -618,7 +610,7 @@
         },
         {
           "assertion": "step 3 \u2014 the protecting tests are named, and unprotected files are listed",
-          "detail": "55 test edge(s)",
+          "detail": "56 test edge(s)",
           "passed": true
         },
         {
@@ -643,12 +635,12 @@
         },
         {
           "assertion": "inside the time budget",
-          "detail": "0.325s of 5.0s",
+          "detail": "0.482s of 5.0s",
           "passed": true
         }
       ],
       "does_not_cover": "the agent. It does not run a session, so it cannot show that an agent queried the index instead of grepping (RISK-DOC-001), cannot compare the result against a grep/manual baseline, cannot judge whether the contract was read or the Delivery Pattern chosen, and covers one change request rather than the three the plan requires. It also carries this session's toolchain rather than a cold one. All of that is 16d.",
-      "elapsed_seconds": 0.325,
+      "elapsed_seconds": 0.482,
       "findings": [
         "cold-agent assertion failed: zero invented authoritative edges (25 guessed, 0 outside the declared evidence classes)"
       ],
@@ -656,7 +648,7 @@
       "queries": 4,
       "scenario": "Add a field to the response of the task-update endpoint \u2014 a public-surface change to backend/app/routers/tasks.py.",
       "suite_version": "1.0.0",
-      "summary": "11/12 assertions, 4 queries, 0.325s"
+      "summary": "11/12 assertions, 4 queries, 0.482s"
     }
   ],
   "findings": [
@@ -665,12 +657,12 @@
       "message": "4 baseline(s) carry no comment saying who raised them or why: frontend/src/components/TaskList.vue, frontend/src/components/TaskModal.vue, frontend/src/stores/tasks.js, frontend/src/views/_useTaskView.js"
     },
     {
-      "check": "hubs",
-      "message": "the summed fan-in baseline rose by 107 since the previous review"
+      "check": "co-change",
+      "message": "docs/operations.md and ops/deploy/docker-compose.yml changed together in 10 commits but live in docs and ops"
     },
     {
       "check": "co-change",
-      "message": "docs/operations.md and ops/deploy/docker-compose.yml changed together in 8 commits but live in docs and ops"
+      "message": "docs/threat-model.md and ops/deploy/docker-compose.yml changed together in 7 commits but live in docs and ops"
     },
     {
       "check": "co-change",
@@ -678,43 +670,35 @@
     },
     {
       "check": "co-change",
-      "message": "backend/Dockerfile and docs/operations.md changed together in 5 commits but live in ops and docs"
+      "message": "backend/app/main.py and docs/threat-model.md changed together in 6 commits but live in be/app and docs"
     },
     {
       "check": "co-change",
-      "message": "backend/app/main.py and docs/threat-model.md changed together in 5 commits but live in be/app and docs"
-    },
-    {
-      "check": "co-change",
-      "message": "backend/app/main.py and rules/ledger.yaml changed together in 5 commits but live in be/app and ops"
+      "message": "backend/app/main.py and rules/ledger.yaml changed together in 6 commits but live in be/app and ops"
     },
     {
       "check": "expiries",
-      "message": "SHIM-OPS-002 expires on 2026-12-31, in 9 day(s): decide now, because on that date it stops the gate"
+      "message": "WAIVER-SEC-003 expires on 2027-01-31, in 30 day(s): decide now, because on that date it stops the gate"
     },
     {
       "check": "expiries",
-      "message": "WAIVER-SEC-003 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate"
+      "message": "SHIM-SEC-006 expires on 2027-01-31, in 30 day(s): decide now, because on that date it stops the gate"
     },
     {
       "check": "expiries",
-      "message": "SHIM-SEC-006 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate"
+      "message": "SHIM-SEC-008 expires on 2027-01-31, in 30 day(s): decide now, because on that date it stops the gate"
     },
     {
       "check": "expiries",
-      "message": "SHIM-SEC-008 expires on 2027-01-31, in 40 day(s): decide now, because on that date it stops the gate"
+      "message": "SHIM-OPS-001 expires on 2027-02-28, in 58 day(s): decide now, because on that date it stops the gate"
     },
     {
       "check": "expiries",
-      "message": "SHIM-OPS-001 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate"
+      "message": "SHIM-SEC-007 expires on 2027-02-28, in 58 day(s): decide now, because on that date it stops the gate"
     },
     {
       "check": "expiries",
-      "message": "SHIM-SEC-007 expires on 2027-02-28, in 68 day(s): decide now, because on that date it stops the gate"
-    },
-    {
-      "check": "expiries",
-      "message": "SHIM-FE-001 expires on 2027-03-01, in 69 day(s): decide now, because on that date it stops the gate"
+      "message": "SHIM-FE-001 expires on 2027-03-01, in 59 day(s): decide now, because on that date it stops the gate"
     },
     {
       "check": "index-quality",
@@ -725,14 +709,14 @@
       "message": "cold-agent assertion failed: zero invented authoritative edges (25 guessed, 0 outside the declared evidence classes)"
     }
   ],
-  "generated_at": "2026-12-22",
-  "index_revision": "1d0084cfed4a8f81f4a7dc9f8bd35f0cea27b7f0",
-  "index_sources_sha256": "da7ee08fab42262f176b1c933f9f10268e780b093aacd06cecd77773a41933e3",
+  "generated_at": "2027-01-01",
+  "index_revision": "ad66589b483cc4101d219c74d7339f17d87bc7fc",
+  "index_sources_sha256": "7870d0551bf4bb906c04336f6b76ed94ec5584f57ab1a55949afa4bf2a8684fc",
   "overdue_after_days": 45,
-  "prior_reviews": 3,
+  "prior_reviews": 4,
   "repo_dirty": false,
-  "repo_revision": "5e393bccf1f17654fe8e86f0de8558a1c6468676",
-  "report_sha256": "352a85eceec5571f58fc9628c345d88d978aeb8d3c6a6c1200293d0792f7f52d",
+  "repo_revision": "ad66589b483cc4101d219c74d7339f17d87bc7fc",
+  "report_sha256": "1f1fd99855b95d0365253af717509de6fa72d13fdb7c1f6b411c41c5091aef04",
   "result": "attention",
   "review_period_days": 31,
   "schema": 1
