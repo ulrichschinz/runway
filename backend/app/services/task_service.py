@@ -1,6 +1,6 @@
 import os
 import re
-from datetime import UTC, date, datetime, tzinfo
+from datetime import UTC, date, datetime, time, tzinfo
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -366,6 +366,13 @@ DATE_VALUE_RE = re.compile(r"[A-Za-z0-9:+.\-]+")
 DATE_DOM_RE = re.compile(r"[A-Za-z]\.|\.[A-Za-z]|(?<![A-Za-z])rc:", re.IGNORECASE)
 
 
+def _invalid_date(name: str, value: str) -> ValueError:
+    return ValueError(
+        f"{value!r} is not a valid date for {name}: use YYYY-MM-DD or YYYY-MM-DDTHH:MM; a "
+        "Taskwarrior date expression is one word without spaces (now+3d, eom)"
+    )
+
+
 def _validate_date_value(name: str, value: str) -> str:
     """`value` stripped, if it is one date-shaped word; `""` if it was only whitespace.
 
@@ -375,11 +382,57 @@ def _validate_date_value(name: str, value: str) -> str:
     """
     stripped = value.strip(" \t\n\r\f\v")
     if stripped and (not DATE_VALUE_RE.fullmatch(stripped) or DATE_DOM_RE.search(stripped)):
-        raise ValueError(
-            f"{value!r} is not a valid date for {name}: use YYYY-MM-DD or YYYY-MM-DDTHH:MM; a "
-            "Taskwarrior date expression is one word without spaces (now+3d, eom)"
-        )
+        raise _invalid_date(name, value)
     return stripped
+
+
+# A value that names its own time of day; the rest are days and Taskwarrior's words.
+_INSTANT_RE = re.compile(r"^(?:\d{4}-\d{2}-\d{2}|\d{8})T\d")
+
+
+def _evaluate_word(store: TaskStore, word: str) -> datetime:
+    """A day or a Taskwarrior date word as a local moment; ValueError if it is neither."""
+    found = task_runner.evaluate(store, word)
+    if found.startswith(("P", "-P")):  # a duration, which a date field counts from now
+        found = task_runner.evaluate(store, f"now{'' if found[0] == '-' else '+'}{found}")
+    return datetime.strptime(found, "%Y-%m-%dT%H:%M:%S")
+
+
+def _expiry(store: TaskStore, value: str | None) -> str | None:
+    """An `until` value as the stored moment, which is never one that deletes the task at once.
+
+    Taskwarrior deletes a pending task once its `until` has passed, on the next read, and reads a
+    bare day as that day's first moment: "expires today" was over before it was typed, and the
+    read-back after the write already returned a deleted task (brief 0083). So a day, or a word
+    meaning one (`today`, `friday`), counts to its last second, and a moment already past is
+    refused. The resolved stamp is what is written: the moment checked is the moment stored, and
+    a value that cannot be resolved here is refused rather than left for the binary to read.
+    """
+    if value is None:
+        return None
+    value = _validate_date_value("until", value)
+    if value == "":
+        return value
+    try:
+        if _INSTANT_RE.match(value):
+            moment = datetime.fromisoformat(value)
+        else:
+            moment = _evaluate_word(store, value)
+            if moment.time() == time.min:
+                moment = datetime.combine(moment.date(), time(23, 59, 59))
+        now = _now()  # after the evaluation: the binary's own "now" must count as past
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=now.tzinfo)
+        past = moment <= now
+        stamp = "" if past else moment.astimezone(UTC).strftime(_TW_STAMP)
+    except (ValueError, OverflowError) as e:
+        raise _invalid_date("until", value) from e
+    if past:
+        raise ValueError(
+            f"{value!r} is already past: a task is deleted once its until date has passed; "
+            "use today or a later day"
+        )
+    return stamp
 
 
 VALID_RECUR_RE = re.compile(
@@ -465,7 +518,7 @@ def create_task(store: TaskStore, task: TaskCreate) -> Task:
         task.due,
         task.scheduled,
         task.wait,
-        task.until,
+        _expiry(store, task.until),
         task.recur,
         task.depends,
         mode="create",
@@ -526,7 +579,7 @@ def modify_task(store: TaskStore, uuid: str, task: TaskModify) -> Task:
         task.due,
         task.scheduled,
         task.wait,
-        task.until,
+        _expiry(store, task.until),
         task.recur,
         None,
         mode="modify",

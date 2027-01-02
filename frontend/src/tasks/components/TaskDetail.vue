@@ -250,7 +250,7 @@ function onEscape(event) {
           @click="edit({ priority: task.priority === p ? null : p })"
         >{{ t(label) }}</OptToggle>
       </DetailField>
-      <DetailMore v-if="more" :task="task" :fields="fields" :others="gtd.open" @edit="edit" @tag="toggleTag" />
+      <DetailMore v-if="more" :task="task" :fields="fields" :others="gtd.open" :today="gtd.today" @edit="edit" @tag="toggleTag" />
       <DetailField :label="t('d.more')">
         <button type="button" class="morelink" :aria-expanded="more" @click="more = !more">
           {{ more ? t('d.less') : [t('d.follow'), t('d.defer'), t('d.until'), t('d.recur'), t('d.tags'), t('d.dep')].join(' · ') }}

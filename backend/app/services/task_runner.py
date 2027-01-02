@@ -209,6 +209,12 @@ def export_latest(store: TaskStore) -> list[dict]:
     return export_tasks(store, ["+LATEST"])
 
 
+def evaluate(store: TaskStore, word: str) -> str:
+    """What `task calc` makes of one date word: a local `YYYY-MM-DDTHH:MM:SS`, a duration (`P3D`),
+    or the word itself when it means nothing to it. Reads nothing and writes nothing."""
+    return _run(store, ["calc", word]).strip()
+
+
 def add_task(store: TaskStore, mods: list[str], text: list[str]) -> str:
     return _run(store, ["add", *mods], text)
 

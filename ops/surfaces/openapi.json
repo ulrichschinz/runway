@@ -1222,7 +1222,7 @@
                 "type": "null"
               }
             ],
-            "description": "The task expires and is deleted after this date. `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`, in the server's local time. Other Taskwarrior date expressions are accepted as one word (`tomorrow`, `eom`, `now+3d`); a value with spaces is refused (400).",
+            "description": "The task expires and is deleted after this date. A day without a time counts to its end; a moment already past is refused (400). `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`, in the server's local time. Other Taskwarrior date expressions are accepted as one word (`tomorrow`, `eom`, `now+3d`); a value with spaces is refused (400).",
             "title": "Until"
           },
           "wait": {
@@ -1399,7 +1399,7 @@
                 "type": "null"
               }
             ],
-            "description": "The task expires and is deleted after this date. `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`, in the server's local time. Other Taskwarrior date expressions are accepted as one word (`tomorrow`, `eom`, `now+3d`); a value with spaces is refused (400). On modify, an empty string clears it; null or omitted leaves it unchanged.",
+            "description": "The task expires and is deleted after this date. A day without a time counts to its end; a moment already past is refused (400). `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`, in the server's local time. Other Taskwarrior date expressions are accepted as one word (`tomorrow`, `eom`, `now+3d`); a value with spaces is refused (400). On modify, an empty string clears it; null or omitted leaves it unchanged.",
             "title": "Until"
           },
           "wait": {

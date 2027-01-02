@@ -127,6 +127,16 @@ export function readDay(raw, badInput = false) {
 }
 
 /**
+ * Whether "Läuft ab" may take a day: a todo is deleted once its day is over, so a day already
+ * past would delete it at once. The server refuses it too (400); this says so in German.
+ *
+ * @param {string} day YYYY-MM-DD, or '' (clear)
+ * @param {string} today YYYY-MM-DD, the server's
+ * @returns {string} a message key, or ''
+ */
+export const untilError = (day, today) => (day && today && day < today ? 'd.untilPast' : '')
+
+/**
  * A todo hidden by a future `wait` ("Zurückstellen"): the server leaves it out of every list,
  * the detail still shows it so the deferral can be undone.
  *

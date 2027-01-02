@@ -579,8 +579,8 @@ class TestTheFakeRefusesWhatTheBinaryRefuses:
         ],
     )
     def test_the_date_forms(self, fake_task, value, stored):
-        task = task_service.create_task("alice", TaskCreate(description="t", until=value))
-        assert task.until == stored
+        task = task_service.create_task("alice", TaskCreate(description="t", due=value))
+        assert task.due == stored
 
     def test_done_and_delete_set_end_to_the_clock(self, fake_task):
         from app.services import task_runner

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  committingEnter, deferredUntil, detailFields, extraTagsOf, fieldEdit, formOf, isDeferred, readDay, readTag, runningSince,
+  committingEnter, deferredUntil, detailFields, extraTagsOf, fieldEdit, formOf, isDeferred, readDay, readTag, runningSince, untilError,
 } from '../src/shared/detailFields.js'
 
 const TODAY = '2026-11-01'
@@ -122,6 +122,18 @@ describe('tags beyond lists and contexts', () => {
     expect(readTag('+kunde', t)).toEqual({ error: 'd.tagHas' })
     expect(readTag('alt', t)).toEqual({ error: 'd.tagHas' })
     expect(readTag('@anrufe', t)).toEqual({ tag: '@anrufe' })
+  })
+})
+
+describe('untilError: a day that would delete the todo at once', () => {
+  it('refuses a day already over, and takes today, a later day and clearing', () => {
+    expect(untilError('2026-10-31', TODAY)).toBe('d.untilPast')
+    for (const day of [TODAY, '2026-11-02', '']) expect(untilError(day, TODAY), day).toBe('')
+  })
+
+  it('reads the stored end of the day as that day, in winter and summer', () => {
+    expect(formOf(todo({ until: '20261101T225959Z' })).until).toBe(TODAY)
+    expect(formOf(todo({ until: '20270701T215959Z' })).until).toBe('2027-07-01')
   })
 })
 

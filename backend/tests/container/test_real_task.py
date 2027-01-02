@@ -481,14 +481,16 @@ class TestDateValuesAreOneArgument:
 
     @pytest.mark.parametrize("field", DATE_FIELDS)
     def test_the_documented_forms_are_stored_as_dates(self, field):
-        """UTC in this tier (`conftest._utc`): a bare day is midnight, a time is kept."""
+        """UTC in this tier (`conftest._utc`): a bare day is midnight, a time is kept.
+        `until` counts a bare day to its end (brief 0083)."""
         day = task_service.create_task(
             S["alice"], TaskCreate(description="day", **{field: "2031-03-04"})
         )
         timed = task_service.create_task(
             S["alice"], TaskCreate(description="timed", **{field: "2031-03-04T10:30"})
         )
-        assert getattr(day, field) == "20310304T000000Z"
+        bare = "20310304T235959Z" if field == "until" else "20310304T000000Z"
+        assert getattr(day, field) == bare
         assert getattr(timed, field) == "20310304T103000Z"
 
     @pytest.mark.parametrize("field", DATE_FIELDS)
@@ -1212,6 +1214,95 @@ class TestTheProjectOverview:
         assert client.get("/gtd/summary", headers=headers).json()["stalled_projects"] == []
 
 
+class TestUntil:
+    """A task never vanishes because its `until` was set (brief 0083).
+
+    The binary deletes a pending task whose `until` has passed, on the next read, and it reads a
+    bare day as that day's first moment — so "expires today" deleted the task at once. The first
+    test holds that behaviour of the binary; the rest hold what the service does about it.
+    """
+
+    @pytest.fixture(params=["UTC", "Europe/Berlin"], autouse=True)
+    def zone(self, request) -> Iterator[None]:
+        with TestTheBerlinZone._zone(request.param):
+            yield
+
+    @staticmethod
+    def _day(offset: int) -> str:
+        return (task_service._now().date() + timedelta(days=offset)).isoformat()
+
+    def test_the_binary_itself_deletes_a_task_that_expires_today(self):
+        from app.services import task_runner
+
+        task_runner.add_task(S["alice"], [f"until:{self._day(0)}"], ["t"])
+        assert task_runner.export_latest(S["alice"])[0]["status"] == "deleted"
+
+    @pytest.mark.parametrize("due,until", [(0, 0), (3, 0), (1, 1), (5, 3), (0, 1)])
+    @pytest.mark.parametrize("order", [("due", "until"), ("until", "due"), ("both",)])
+    def test_due_and_until_in_any_order_over_http(self, real_client, due, until, order):
+        client, headers = real_client
+        uuid = client.post("/tasks", json={"description": "t"}, headers=headers).json()["uuid"]
+        dates = {"due": self._day(due), "until": self._day(until)}
+        for field in order:
+            body = dates if field == "both" else {field: dates[field]}
+            r = client.put(f"/tasks/{uuid}", json=body, headers=headers)
+            assert r.status_code == 200, r.text
+            assert r.json()["status"] == "pending"
+        listed = client.get("/tasks", headers=headers).json()
+        assert [t["uuid"] for t in listed] == [uuid]
+        assert task_service._local_day(listed[0]["until"]).isoformat() == dates["until"]
+
+    @pytest.mark.parametrize("value", ["yesterday", "now", "-1d", "som-1d", "0d", "2020-01-01"])
+    def test_a_past_word_is_refused_and_the_task_stays(self, real_client, value):
+        client, headers = real_client
+        uuid = client.post("/tasks", json={"description": "t"}, headers=headers).json()["uuid"]
+        r = client.put(f"/tasks/{uuid}", json={"until": value}, headers=headers)
+        assert r.status_code == 400, r.text
+        assert "already past" in r.json()["detail"]
+        assert client.get(f"/tasks/{uuid}", headers=headers).json()["status"] == "pending"
+
+    @pytest.mark.parametrize("value", ["garbage", "2027-1-5", "T10:00", "2026-02-30"])
+    def test_what_the_binary_cannot_resolve_is_a_400(self, real_client, value):
+        client, headers = real_client
+        r = client.post("/tasks", json={"description": "t", "until": value}, headers=headers)
+        assert r.status_code == 400, r.text
+        assert "not a valid date for until" in r.json()["detail"]
+
+    @pytest.mark.parametrize("word,offset", [("today", 0), ("tomorrow", 1), ("eod", 0)])
+    def test_a_day_word_counts_to_the_end_of_that_day(self, word, offset):
+        task = task_service.create_task(S["alice"], TaskCreate(description="t", until=word))
+        assert task.status == "pending"
+        local = task_service._parse_tw(task.until).astimezone(task_service._now().tzinfo)
+        assert local.strftime("%Y-%m-%d %H:%M:%S") == f"{self._day(offset)} 23:59:59"
+
+    @pytest.mark.parametrize("word", ["now+3d", "3d", "P3D", "1h", "9am", "eom", "monday", "later"])
+    def test_every_other_future_word_still_works(self, word):
+        """`due` is the binary's own reading of the same word; only a midnight is moved."""
+        task = task_service.create_task(
+            S["alice"], TaskCreate(description="t", due=word, until=word)
+        )
+        assert task.status == "pending"
+        ours, theirs = task_service._parse_tw(task.until), task_service._parse_tw(task.due)
+        midnight = theirs.astimezone(task_service._now().tzinfo).strftime("%H%M%S") == "000000"
+        drift = (
+            ours
+            - theirs
+            - (timedelta(hours=23, minutes=59, seconds=59) if midnight else timedelta())
+        )
+        assert abs(drift) <= timedelta(seconds=5)
+
+    def test_a_recurring_task_keeps_its_instances_through_the_last_day(self):
+        from app.services import task_runner
+
+        task_service.create_task(
+            S["alice"],
+            TaskCreate(description="r", due=self._day(0), recur="daily", until=self._day(0)),
+        )
+        statuses = [t["status"] for t in task_runner.export_tasks(S["alice"])]
+        assert "pending" in statuses
+        assert "deleted" not in statuses
+
+
 class TestWhatTheFakeClaims:
     """Each claim ``tests/fake_task.py`` makes about the binary, pinned against the binary.
 
@@ -1296,6 +1387,21 @@ class TestWhatTheFakeClaims:
         for field in ("due", "scheduled", "wait", "until"):
             task = self._add([f"{field}:{value}"], field)
             assert task[field] == stored, field
+
+    def test_calc_prints_the_date_forms_and_echoes_any_other_word(self):
+        from app.services import task_runner
+
+        def calc(word):
+            return task_runner.evaluate(S["alice"], word)
+
+        assert calc("2030-01-01") == "2030-01-01T00:00:00"
+        assert calc("2030-01-01T10:30") == "2030-01-01T10:30:00"
+        assert calc("garbage") == "garbage"
+
+    def test_a_passed_until_is_deleted_by_the_next_export(self):
+        task = self._add(["until:2020-01-01"])
+        assert task["status"] == "deleted"
+        assert task["end"]
 
     def test_a_bad_priority_is_a_rejection(self):
         from app.services import task_runner
