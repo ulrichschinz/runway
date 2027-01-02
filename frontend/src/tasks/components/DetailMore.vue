@@ -7,7 +7,7 @@
  */
 import { computed, ref } from 'vue'
 import { t } from '../../shared/i18n.js'
-import { RECUR_PRESETS, committingEnter, extraTagsOf, formOf, readTag } from '../../shared/detailFields.js'
+import { RECUR_PRESETS, committingEnter, extraTagsOf, formOf, readTag, untilError } from '../../shared/detailFields.js'
 import DayInput from './DayInput.vue'
 import DetailField from './DetailField.vue'
 import OptToggle from './OptToggle.vue'
@@ -18,12 +18,15 @@ const props = defineProps({
   fields: { type: Object, required: true },
   /** every open todo, for "Hängt ab von" */
   others: { type: Array, required: true },
+  /** YYYY-MM-DD, the server's */
+  today: { type: String, required: true },
 })
 const emit = defineEmits(['edit', 'tag'])
 
 const form = computed(() => formOf(props.task))
 const tags = computed(() => extraTagsOf(props.task))
 const tagError = ref('')
+const expiryError = ref('')
 const id = (name) => `d-${name}-${props.task.uuid.slice(-8)}`
 
 const depends = computed(() =>
@@ -32,6 +35,11 @@ const depends = computed(() =>
   })),
 )
 const addable = computed(() => props.others.filter((o) => o.uuid !== props.task.uuid && !form.value.depends.includes(o.uuid)))
+
+function setUntil(day) {
+  expiryError.value = untilError(day, props.today)
+  if (!expiryError.value) emit('edit', { until: day })
+}
 
 function setRecur(value) {
   const recur = value.trim()
@@ -70,7 +78,8 @@ function addDependency(event) {
     <span class="hint">{{ t('d.deferHint') }}</span>
   </DetailField>
   <DetailField :label="t('d.until')" :for="id('until')">
-    <DayInput :id="id('until')" class="date" :value="form.until" @commit="emit('edit', { until: $event })" />
+    <DayInput :id="id('until')" class="date" :value="form.until" :aria-invalid="!!expiryError || undefined" @commit="setUntil" />
+    <span v-if="expiryError" class="err" role="alert">{{ t(expiryError) }}</span>
   </DetailField>
   <DetailField :label="t('d.recur')">
     <OptToggle

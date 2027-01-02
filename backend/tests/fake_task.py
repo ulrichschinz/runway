@@ -17,6 +17,10 @@ the binary in ``tests/container`` (``TestWhatTheFakeClaims`` and ``TestListSeman
 - a clock, ``now``; ``done`` and ``delete`` set ``end`` to it;
 - dates in three forms (``YYYY-MM-DD`` as UTC midnight, ``YYYY-MM-DDTHH:MM``, and the stored
   ``YYYYMMDDTHHMMSSZ``), anything else a ``TaskwarriorRejected``, as the binary's rc 2;
+- expiry: a pending task whose ``until`` has passed is ``deleted`` by the next export, as the
+  binary's garbage collection does, with no command having asked for it (brief 0083);
+- ``calc`` of the first two date forms, printed as the local time; any other word is echoed, as the
+  binary echoes a word it cannot evaluate;
 - virtual waiting: a pending task whose ``wait`` is after ``now`` is hidden — not
   ``status:pending``, but ``status:waiting`` and ``+WAITING`` — and still exports "pending";
 - ``project:`` (no project), ``project:X`` (prefix match), ``project.is:X`` (exact), ``-word``
@@ -85,7 +89,10 @@ class FakeTaskCLI:
         self.calls.append((username, list(args), text))
         tasks = self.stores.setdefault(username, [])
 
+        if args and args[0] == "calc":
+            return self._calc(args[1])
         if args and args[-1] == "export":
+            self._expire(tasks)
             return json.dumps(self._filter(tasks, args[:-1], username))
         if args and args[0] == "add":
             return self._add(tasks, args[1:], text, username)
@@ -116,6 +123,19 @@ class FakeTaskCLI:
                 )
                 return "Annotated 1 task."
         raise FakeTaskError(f"unsupported argv: {args!r}")
+
+    @staticmethod
+    def _calc(word: str) -> str:
+        try:
+            return datetime.strptime(_parse_date(word), _STAMP).isoformat() + "\n"
+        except TaskwarriorRejected:
+            return word + "\n"
+
+    def _expire(self, tasks: list[dict[str, Any]]) -> None:
+        for task in tasks:
+            if task["status"] == "pending" and task.get("until", "~") <= self._stamp():
+                task["status"] = "deleted"
+                task["end"] = self._stamp()
 
     # -- mutation ---------------------------------------------------------------
 

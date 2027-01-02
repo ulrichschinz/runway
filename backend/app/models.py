@@ -166,7 +166,10 @@ _D_PRIORITY = "`H`, `M` or `L`. New tasks have no priority unless one is given."
 _D_DUE = f"Hard deadline only: the date by which it must be done. {_DATE_FORMAT}"
 _D_SCHEDULED = f"Earliest start, or the day to follow up; does not hide the task. {_DATE_FORMAT}"
 _D_WAIT = f"Hides the task from every list until this date (tickler). {_DATE_FORMAT}"
-_D_UNTIL = f"The task expires and is deleted after this date. {_DATE_FORMAT}"
+_D_UNTIL = (
+    "The task expires and is deleted after this date. A day without a time counts to its end; a "
+    f"moment already past is refused (400). {_DATE_FORMAT}"
+)
 _D_RECUR = (
     "Repeat interval: `daily`, `weekly`, `monthly`, `yearly`, or e.g. `2d`, `3 weeks`. Needs `due`."
 )

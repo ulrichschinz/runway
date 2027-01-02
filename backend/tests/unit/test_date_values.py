@@ -92,6 +92,11 @@ REFUSED = [
 ]
 
 
+def _written(field: str) -> str:
+    """`2030-01-01` as the argv carries it: `until` counts to the end of the day (brief 0083)."""
+    return f"{field}:" + ("20300101T235959Z" if field == "until" else "2030-01-01")
+
+
 def _date_tokens(args: list[str]) -> list[str]:
     return [a for a in args if a.split(":", 1)[0] in FIELDS]
 
@@ -100,8 +105,8 @@ class TestEachDateIsOneArgument:
     @pytest.mark.parametrize("field", FIELDS)
     def test_on_create_the_value_is_one_element_before_the_separator(self, fake_task, field):
         task_service.create_task(ALICE, TaskCreate(description="t", **{field: "2030-01-01"}))
-        _store, args, text = fake_task.calls[0]
-        assert _date_tokens(args) == [f"{field}:2030-01-01"]
+        _store, args, text = next(c for c in fake_task.calls if c[1][0] == "add")
+        assert _date_tokens(args) == [_written(field)]
         assert text == ["t"], "a date token reached the free-text side of `--`"
 
     @pytest.mark.parametrize("field", FIELDS)
@@ -110,7 +115,7 @@ class TestEachDateIsOneArgument:
         fake_task.calls.clear()
         task_service.modify_task(ALICE, created.uuid, TaskModify(**{field: "2030-01-01"}))
         modify = next(c for c in fake_task.calls if "modify" in c[1])
-        assert _date_tokens(modify[1]) == [f"{field}:2030-01-01"]
+        assert _date_tokens(modify[1]) == [_written(field)]
         assert modify[2] == []
 
     def test_the_subprocess_gets_a_list_and_no_shell(self, isolated_storage, monkeypatch):
@@ -158,7 +163,8 @@ class TestTheDateGrammar:
     def test_surrounding_whitespace_is_stripped(self, fake_task, field):
         """Taskwarrior 3.5.0 ignored it; the value it stored is the value we now pass."""
         task_service.create_task(ALICE, TaskCreate(description="t", **{field: " 2030-01-01 "}))
-        assert _date_tokens(fake_task.calls[0][1]) == [f"{field}:2030-01-01"]
+        add = next(c for c in fake_task.calls if c[1][0] == "add")
+        assert _date_tokens(add[1]) == [_written(field)]
 
     @pytest.mark.parametrize("field", FIELDS)
     def test_whitespace_only_keeps_its_meaning(self, fake_task, field):

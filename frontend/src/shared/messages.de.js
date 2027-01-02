@@ -104,7 +104,7 @@ export default {
   'd.title': 'Todo', 'd.runningSince': 'läuft seit {t}', 'd.notStarted': 'nicht gestartet', 'd.start': 'Starten', 'd.pause': 'Pausieren',
   'd.list': 'Liste', 'd.context': 'Kontext', 'd.project': 'Projekt', 'd.noProject': 'keins', 'd.today': 'Heute', 'd.plannedOn': 'für heute geplant',
   'd.plannedOff': 'für heute planen', 'd.due': 'Fällig', 'd.prio': 'Priorität', 'd.prioH': 'Hoch', 'd.prioM': 'Mittel', 'd.prioL': 'Niedrig',
-  'd.follow': 'Nachhaken', 'd.defer': 'Zurückstellen', 'd.deferHint': 'bis dahin unsichtbar', 'd.until': 'Läuft ab', 'd.recur': 'Wiederholen',
+  'd.follow': 'Nachhaken', 'd.defer': 'Zurückstellen', 'd.deferHint': 'bis dahin unsichtbar', 'd.until': 'Läuft ab', 'd.untilPast': 'Dieser Tag ist schon vorbei, das Todo wäre sofort weg. Wähl heute oder später.', 'd.recur': 'Wiederholen',
   'd.recur.daily': 'täglich', 'd.recur.weekly': 'wöchentlich', 'd.recur.monthly': 'monatlich', 'd.recur.yearly': 'jährlich',
   'd.dep': 'Hängt ab von', 'd.depNone': 'nichts', 'd.more': 'Mehr', 'd.less': 'weniger', 'd.notes': '¶ Notizen', 'd.notePh': 'Notiz hinzufügen, Enter',
   'd.check': 'Abhaken', 'd.needCtx': 'Nächste braucht einen Kontext. Wähl einen, dann wandert das Todo.',

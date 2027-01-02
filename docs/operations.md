@@ -1443,6 +1443,22 @@ Nothing compares the checked-in copy against the host. A gate check cannot do it
 deploy host — so the honest options are a scheduled job that reports divergence from somewhere that does, or
 accepting that this file is correct as of the date on it.
 
+## Defect fixed 2027-01-02: a todo that expires today vanished at once
+
+Until this date, setting "Läuft ab" (`until`) to today, in the web UI, over REST or over MCP, deleted the
+task in the same request, and the web UI said "Dieses Todo gibt es nicht mehr". Taskwarrior deletes a pending
+task once its `until` has passed and reads a bare day as that day's first moment; a later day went at its
+first moment too, so a task expiring on its due day was gone before that day began. In production from the
+first release. **Tasks were lost this way**, without an audit row, because no delete was requested.
+A day now counts to its end and a moment already past is a 400
+([brief 0083](briefs/0083-an-expiry-day-counts-to-its-end.md)).
+
+Such a task is still in its owner's store with `status: deleted`, its `until`, and an `end`. No list of the API
+returns deleted tasks; on the host, Taskwarrior's export with the filter `status:deleted until.any:` does.
+
+What would have caught it: a container test that sets `until` to a near day. The date tests all used 2030,
+and the fake had no expiry. Both tiers now have it.
+
 ## Defect fixed 2026-11-24: logout left unsent task text in the browser
 
 Until this date an explicit logout removed the token and the profile keys and left the offline queue
